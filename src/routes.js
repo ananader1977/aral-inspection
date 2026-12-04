@@ -76,6 +76,14 @@ export function registerRoutes(app, ctx) {
       residential_types: RESIDENTIAL_TYPES, commercial_types: COMMERCIAL_TYPES,
     });
   });
+  // legal pages shown on the website (terms, privacy, refund, delivery): the wording in force today, editable under Settings > Wording
+  const LEGAL = { terms: 'tc_site_terms', privacy: 'tc_site_privacy', refund: 'tc_site_refund', delivery: 'tc_site_delivery' };
+  app.get('/api/public/legal/:doc', (req, res) => {
+    const code = LEGAL[req.params.doc];
+    const b = code && ((req.query.lang === 'ar' && admin.currentBlock(`${code}_ar`)) || admin.currentBlock(code)); // Arabic if written, else English
+    if (!b) throw new HttpError(404, 'Unknown document.');
+    res.json({ title: b.title, body: b.body, effective_from: b.effective_from, lang: b.code.endsWith('_ar') ? 'ar' : 'en' });
+  });
   app.post('/api/public/leads', async (req, res) => {
     limit(req, 'lead', 8, 60 * 60 * 1000);
     const r = await ctx.leads.createPublic(await req.json(), ip(req));

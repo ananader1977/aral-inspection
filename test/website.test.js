@@ -138,3 +138,27 @@ test('the price is returned only after the enquiry is saved, and is worked out b
     assert.equal(bad.body.estimate, undefined);
   } finally { await t.close(); }
 });
+
+test('legal pages: terms, privacy, refund and delivery are public, editable wording, with the page served', async () => {
+  const t = await startTestApp();
+  try {
+    for (const doc of ['terms', 'privacy', 'refund', 'delivery']) {
+      const r = await fetch(t.url + `/api/public/legal/${doc}`);
+      assert.equal(r.status, 200, doc);
+      const j = await r.json();
+      assert.ok(j.title && j.body.length > 500, doc);
+    }
+    assert.match((await (await fetch(t.url + '/api/public/legal/refund')).json()).body, /24 hours before the scheduled visit/);
+    assert.equal((await fetch(t.url + '/api/public/legal/unknown')).status, 404);
+    for (const doc of ['terms', 'privacy', 'refund', 'delivery']) {
+      const ar = await (await fetch(t.url + `/api/public/legal/${doc}?lang=ar`)).json();
+      assert.equal(ar.lang, 'ar', doc);
+      assert.match(ar.body, /[\u0600-\u06FF]{3}/, doc);
+    }
+    assert.equal((await (await fetch(t.url + '/api/public/legal/refund')).json()).lang, 'en');
+    const page = await fetch(t.url + '/terms.html?doc=privacy');
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /pub\/terms\.js/);
+    assert.match(await (await fetch(t.url + '/')).text(), /terms\.html\?doc=refund/);
+  } finally { await t.close(); }
+});
