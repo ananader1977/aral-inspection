@@ -112,7 +112,6 @@ function ngeniusProvider(ctx) {
     const res = await fetch(`${base}/identity/auth/access-token`, {
       method: 'POST',
       headers: { Authorization: `Basic ${String(ng.apiKey).trim().replace(/^Basic\s+/i, '')}`, 'Content-Type': 'application/vnd.ni-identity.v1+json', Accept: 'application/vnd.ni-identity.v1+json' },
-      body: JSON.stringify({ realmName: 'ni' }), // N-Genius documents this body on the token call; a bodyless call can be rejected with 400
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.access_token) console.error(`[ngenius] sign-in ${res.status} ${base}: ${JSON.stringify(data).slice(0, 300)}`);
