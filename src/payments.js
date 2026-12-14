@@ -111,10 +111,11 @@ function ngeniusProvider(ctx) {
     if (token && token.expires > ctx.now() + 30000) return token.value;
     const res = await fetch(`${base}/identity/auth/access-token`, {
       method: 'POST',
-      headers: { Authorization: `Basic ${ng.apiKey}`, 'Content-Type': 'application/vnd.ni-identity.v1+json', Accept: 'application/vnd.ni-identity.v1+json' },
+      headers: { Authorization: `Basic ${String(ng.apiKey).trim().replace(/^Basic\s+/i, '')}`, 'Content-Type': 'application/vnd.ni-identity.v1+json', Accept: 'application/vnd.ni-identity.v1+json' },
+      body: JSON.stringify({ realmName: 'ni' }), // N-Genius documents this body on the token call; a bodyless call can be rejected with 400
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) throw new HttpError(502, `N-Genius sign-in failed (${res.status}). Check NGENIUS_API_KEY and NGENIUS_ENV.`);
+    if (!res.ok || !data.access_token) throw new HttpError(502, `N-Genius sign-in failed (${res.status}${data?.errors?.[0]?.message || data?.message ? ': ' + (data?.errors?.[0]?.message || data?.message) : ''}). Check NGENIUS_API_KEY and NGENIUS_ENV.`);
     token = { value: data.access_token, expires: ctx.now() + (Number(data.expires_in) || 300) * 1000 };
     return token.value;
   };
