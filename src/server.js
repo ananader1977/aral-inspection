@@ -17,6 +17,7 @@ if (ctx.createdUsers.length) {
   console.log('Generated passwords are shown once. Change them after signing in.\n');
 }
 if (config.paymentProvider === 'mock') console.warn('[info] PAYMENT_PROVIDER=mock: card payments use the DEMO checkout (no real money).');
+if (config.paymentProvider === 'ngenius') console.log(`[info] PAYMENT_PROVIDER=ngenius: Network International N-Genius (${config.ngenius.env}). ${config.ngenius.env === 'live' ? 'REAL cards are charged.' : 'Sandbox: no real money.'}`);
 if (!config.smtp.host) console.warn('[info] SMTP not configured: emails are only logged (Settings > Messages).');
 if (config.ai.apiKey) console.log(`[info] AI photo suggestions: ${ctx.ai.label()}, model ${ctx.ai.model()}.`);
 if (!config.require2fa) console.warn('[warn] REQUIRE_2FA=false: two-step sign-in is not enforced. Use only for testing.');
@@ -24,6 +25,7 @@ if (!config.require2fa) console.warn('[warn] REQUIRE_2FA=false: two-step sign-in
 // hourly: expire old quotations, send overdue-invoice reminders, nightly database backup (after 02:00 Dubai)
 const tick = async () => {
   await ctx.finance.tick().then((r) => { if (r.expired || r.reminded) console.log(`[tick] quotes expired: ${r.expired}, reminders sent: ${r.reminded}`); }).catch((e) => console.error('[tick]', e.message));
+  await ctx.reconcilePayments?.().then((r) => { if (r.settled) console.log(`[payments] settled ${r.settled} card payment(s) the payer did not return from`); }).catch((e) => console.error('[payments]', e.message));
   await ctx.backup.tick().then((r) => { if (r) console.log(`[backup] ${r.name} saved to ${r.storage} (${Math.round(r.size / 1024)} KB${r.encrypted ? ', encrypted' : ''})`); }).catch((e) => console.error('[backup] failed:', e.message));
 };
 setTimeout(tick, 30000).unref();

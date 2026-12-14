@@ -288,7 +288,26 @@ export function registerOpsRoutes(app, ctx) {
     app.post(`/api/app/invoices/:id/${path}`, U, P('finance.manage'), async (req, res) => res.json(await checkoutFor('invoice', id(req), req.user)));
   }
   /** Records a paid checkout session (demo, Stripe redirect or Stripe webhook). Safe to call twice. */
+  const settling = new Set(); // the payer's return page and the hourly reconcile can arrive together: record a payment once
   async function settle(session, ref) {
+    if (settling.has(session.id)) return;
+    settling.add(session.id);
+    try { await settleOnce(session, ref); } finally { settling.delete(session.id); }
+  }
+  /** Hourly (server.js): settles N-Genius orders whose payer paid but never came back to our page. */
+  ctx.reconcilePayments = async () => {
+    let settled = 0;
+    for (const s of ctx.payments.openSessions?.() || []) {
+      try {
+        const r = await ctx.payments.retrieve(s.id);
+        // the payer's return page may have settled it while we were asking N-Genius
+        if (r.paid && ctx.payments.session(s.id).status !== 'paid') { await settle(s, r.paymentRef); settled++; }
+      }
+      catch (e) { console.error(`[payments] reconcile ${s.id}: ${e.message}`); }
+    }
+    return { settled };
+  };
+  async function settleOnce(session, ref) {
     const by = session.initiated_by ? db.prepare('SELECT id, name, email, role FROM users WHERE id=?').get(session.initiated_by) : null;
     if (session.quotation_id) await J.recordQuotePayment(by, session.quotation_id, { method: 'card', amount: session.amount, provider: session.provider, ref });
     else if (session.invoice_id) await F.recordInvoicePayment(by, session.invoice_id, { method: 'card', amount: session.amount, provider: session.provider, ref });

@@ -53,7 +53,13 @@ services:
       - key: GOOGLE_DRIVE_FOLDER_ID
         sync: false
       - key: PAYMENT_PROVIDER
-        value: mock          # demo card checkout; switch to stripe + keys when going live
+        value: mock          # demo card checkout; switch to ngenius (or stripe) + keys when going live
+      - key: NGENIUS_ENV
+        value: sandbox       # sandbox | live
+      - key: NGENIUS_API_KEY
+        sync: false
+      - key: NGENIUS_OUTLET_ID
+        sync: false
       - key: BACKUP_KEY
         sync: false          # long random passphrase; encrypts the nightly database backups (keep a copy somewhere safe)
       - key: FCM_SERVICE_ACCOUNT

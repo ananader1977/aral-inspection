@@ -31,6 +31,8 @@ export function loadConfig(env = process.env) {
     // Phone notifications for the mobile app (Android: FCM_SERVICE_ACCOUNT, iPhone: APNS_*). Optional.
     push: (env.APP_ENV || '').toLowerCase() === 'test' ? pushConfig({}) : pushConfig(env),
     stripe: { secretKey: env.STRIPE_SECRET_KEY || '', webhookSecret: env.STRIPE_WEBHOOK_SECRET || '' },
+    // Network International N-Genius Online. The API key is the Hosted Payment Page key from the N-Genius portal; the outlet is a UUID.
+    ngenius: { apiKey: (env.NGENIUS_API_KEY || '').trim(), outletId: (env.NGENIUS_OUTLET_ID || '').trim(), env: (env.NGENIUS_ENV || 'sandbox').toLowerCase(), baseUrl: (env.NGENIUS_BASE_URL || '').trim().replace(/\/+$/, '') },
     smtp: {
       host: (env.SMTP_HOST || '').trim(),
       port: Number(env.SMTP_PORT) || 587,
@@ -95,7 +97,13 @@ export function resolveBaseUrl(env, port) {
 
 export function validateConfig(cfg) {
   const problems = [];
-  if (!['mock', 'stripe'].includes(cfg.paymentProvider)) problems.push(`PAYMENT_PROVIDER must be "mock" or "stripe" (got "${cfg.paymentProvider}")`);
+  if (!['mock', 'stripe', 'ngenius'].includes(cfg.paymentProvider)) problems.push(`PAYMENT_PROVIDER must be "mock", "stripe" or "ngenius" (got "${cfg.paymentProvider}")`);
+  if (cfg.paymentProvider === 'ngenius') {
+    if (!cfg.ngenius.apiKey) problems.push('NGENIUS_API_KEY is required when PAYMENT_PROVIDER=ngenius');
+    if (!/^[0-9a-f-]{36}$/i.test(cfg.ngenius.outletId)) problems.push('NGENIUS_OUTLET_ID is required when PAYMENT_PROVIDER=ngenius (the outlet reference, a UUID from the N-Genius portal)');
+    if (!['sandbox', 'live'].includes(cfg.ngenius.env)) problems.push('NGENIUS_ENV must be "sandbox" or "live"');
+    if (cfg.ngenius.env === 'live' && !/^https:\/\//.test(cfg.baseUrl || '')) problems.push('BASE_URL must be an https:// address when NGENIUS_ENV=live');
+  }
   if (cfg.paymentProvider === 'stripe' && !cfg.stripe.secretKey) problems.push('STRIPE_SECRET_KEY is required when PAYMENT_PROVIDER=stripe');
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(cfg.superAdmin.email)) problems.push('SUPERADMIN_EMAIL is not a valid email address');
   return problems;
