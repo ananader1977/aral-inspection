@@ -16,7 +16,6 @@ test('the website is served at / and the public data carries no prices', async (
     assert.deepEqual(site.services.map((s) => s.code), ['OWN-PPI', 'OWN-SNG', 'OWN-MIO', 'ADD-THM']);
     assert.equal(JSON.stringify(site).includes('price'), false);
     assert.equal(site.services.some((s) => 'from' in s), false);
-    assert.equal((await post(t, '/api/public/estimate', { service: 'OWN-PPI', property_type: 'apartment', bedrooms: 2 })).status, 404);
   } finally { await t.close(); }
 });
 

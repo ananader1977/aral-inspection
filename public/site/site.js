@@ -12,7 +12,7 @@ const AR = {
   sampleCap: 'كل ملاحظة مرفقة بالصور ودرجة الأهمية والجهة المختصة بإصلاحها.',
   bookKick: 'سعرك', bookTitle: 'أخبرنا عن عقارك ثم شاهد سعرك',
   step1: '1. العقار', fService: 'الخدمة', fType: 'نوع العقار', fBeds: 'عدد غرف النوم', fCommunity: 'المنطقة', fAddons: 'خدمة إضافية',
-  estTitle: 'السعر التقديري', estEmpty: 'أرسل بياناتك أدناه ليظهر لك السعر فورًا.',
+  estTitle: 'السعر التقديري', estEmpty: 'اختر الخدمة ونوع العقار وعدد غرف النوم ليظهر لك السعر.',
   incl1: 'تقرير لكل غرفة مع الصور والفيديو', incl2: 'أكثر من 20 نقطة فحص: التكييف والكهرباء والسباكة والرطوبة', incl3: 'يراجعه المدير الفني', incl4: 'مكالمة متابعة لشرح النتائج',
   step2: '2. بياناتك', fName: 'الاسم الكامل', fMobile: 'الجوال (واتساب)', fEmail: 'البريد الإلكتروني (اختياري)', fDate: 'التاريخ المفضل', fBuilding: 'المبنى / المشروع ورقم الوحدة', fRef: 'رمز الوسيط (إن وجد)',
   fMsg: 'هل هناك ما يجب أن نعرفه؟ (موعد التسليم، الدخول للعقار، أسئلة)', fConsent: 'أوافق على تواصل A R A L معي هاتفيًا أو عبر واتساب أو البريد بخصوص هذا الطلب.',
@@ -138,9 +138,8 @@ function chosen() {
   return type === 'apartment' && b === '0' ? { type: 'studio', beds: 0 } : { type, beds: Number(b) };
 }
 
-// The price is only shown after the visitor has sent the enquiry, so we always capture the lead.
-function showEstimate(r) {
-  const box = $('#doneEst');
+// Shown live in the quote panel while the visitor fills the form, and again on the thank-you screen.
+function showEstimate(r, box = $('#doneEst')) {
   if (!r || r.error) { box.replaceChildren(); return; }
   if (r.quote_needed) { box.replaceChildren(p(L(MSG.quote), 'meta')); return; }
   const ul = document.createElement('ul'); ul.className = 'lines';
@@ -158,6 +157,18 @@ function arLine(label) {
 }
 
 $('#ptype').addEventListener('change', fillBeds);
+
+let estSeq = 0;
+async function liveEstimate() {
+  const c = chosen(), box = $('#est'), n = ++estSeq;
+  if (!c || business) { const e = p(lang === 'ar' ? AR.estEmpty : EN.estEmpty, 'muted'); e.dataset.i18n = 'estEmpty'; box.replaceChildren(e); return; }
+  try {
+    const res = await fetch('/api/public/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_code: $('#service').value, property_type: c.type, bedrooms: c.beds, addons: $$('#addons input:checked').map((i) => i.value) }) });
+    const r = await res.json();
+    if (n === estSeq) { r.estimate ? showEstimate(r.estimate, box) : box.replaceChildren(p(L(MSG.quote), 'meta')); }
+  } catch { /* leave the panel as it is */ }
+}
+$('#bookForm').addEventListener('change', liveEstimate);
 
 $('#bookForm').addEventListener('submit', async (e) => {
   e.preventDefault();

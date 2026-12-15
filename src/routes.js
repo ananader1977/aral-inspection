@@ -84,6 +84,13 @@ export function registerRoutes(app, ctx) {
     if (!b) throw new HttpError(404, 'Unknown document.');
     res.json({ title: b.title, body: b.body, effective_from: b.effective_from, lang: b.code.endsWith('_ar') ? 'ar' : 'en' });
   });
+  // price shown before the enquiry so the customer knows the cost; rate-limited against catalogue scraping
+  app.post('/api/public/estimate', async (req, res) => {
+    limit(req, 'est', 60, 10 * 60 * 1000);
+    const b = await req.json();
+    try { res.json({ estimate: ctx.pricing.estimate({ service: String(b.service_code || ''), propertyType: String(b.property_type || ''), bedrooms: Number(b.bedrooms) || 0, addons: Array.isArray(b.addons) ? b.addons.slice(0, 10).map(String) : [] }) }); }
+    catch { res.json({ estimate: null }); }
+  });
   app.post('/api/public/leads', async (req, res) => {
     limit(req, 'lead', 8, 60 * 60 * 1000);
     const r = await ctx.leads.createPublic(await req.json(), ip(req));

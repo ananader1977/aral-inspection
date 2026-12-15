@@ -57,3 +57,14 @@ test('preferred date on the website form must be at least 3 business days ahead'
     assert.equal((await t.call(null, 'POST', '/api/public/leads', { ...body, preferred_date: site.earliest_date })).status, 200);
   } finally { await t.close?.(); }
 });
+
+test('price is available before the enquiry is sent', async () => {
+  const t = await startTestApp();
+  try {
+    const r = await t.call(null, 'POST', '/api/public/estimate', { service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2 });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.estimate.total > 0);
+    assert.equal(t.ctx.db.prepare('SELECT COUNT(*) n FROM leads').get().n, 0, 'no lead created');
+    assert.equal((await t.call(null, 'POST', '/api/public/estimate', { service_code: 'NOPE' })).body.estimate, null);
+  } finally { await t.close?.(); }
+});
