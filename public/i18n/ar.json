@@ -1397,5 +1397,13 @@
   "Electrical": "الكهرباء",
   "General": "عام",
   "Property Services": "خدمات العقار",
-  "Exhaust Fan / Ventilation": "مروحة الشفط / التهوية"
+  "Exhaust Fan / Ventilation": "مروحة الشفط / التهوية",
+"Your appointment": "موعدك",
+"Please note: the appointment is subject to change. If we need to move it, we will contact you first and agree a new time with you.": "يرجى العلم: الموعد قابل للتغيير. وإذا احتجنا إلى تغييره فسنتواصل معك أولًا ونتفق معك على موعد جديد.",
+"Loading available times…": "جارٍ تحميل المواعيد المتاحة…",
+"No online times are free right now. We will contact you to book your inspection.": "لا توجد مواعيد متاحة عبر الإنترنت حاليًا. سنتواصل معك لحجز الفحص.",
+"Choose your inspection time": "اختر موعد الفحص",
+"Your payment is received. Thank you.": "تم استلام دفعتك. شكرًا لك.",
+"The earliest available date is 3 business days from today.": "أقرب موعد متاح بعد 3 أيام عمل من اليوم.",
+"Times are Dubai time.": "المواعيد بتوقيت دبي."
 }

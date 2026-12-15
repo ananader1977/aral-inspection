@@ -58,6 +58,8 @@ function action() {
       h('p', { class: 'small muted' }, t('You can also pay by bank transfer using the details in the PDF. Please quote the quotation number.')),
       h('p', {}, h('a', { class: 'btn alt sm', href: `/api/public/quote/${encodeURIComponent(tok)}/agreement.pdf`, target: '_blank' }, t('Signed agreement (PDF)'))));
   }
+  if (q.appointment) return card(h('div', { class: 'alert good' }, h('b', {}, t('Your appointment')), h('br'), q.appointment), notice());
+  if (q.can_book) return card(bookForm());
   if (q.agreement?.signed) return h('div', { class: 'alert good' }, h('b', {}, t('Thank you.')), ' ', q.paid > 0 ? t('Your payment is received. We will contact you to confirm the inspection date.') : t('Your agreement is signed. We will contact you to book the inspection.'), ' ',
     h('a', { href: `/api/public/quote/${encodeURIComponent(tok)}/agreement.pdf`, target: '_blank' }, t('Signed agreement (PDF)')));
   return null;
@@ -105,6 +107,22 @@ function signForm() {
   h('p', {}, h('button', { class: 'btn cu block' }, t('Sign'))),
   h('p', { class: 'small muted' }, t('Your name, the time and your IP address are recorded as your electronic signature. A copy is emailed to you.')));
   return f;
+}
+
+const notice = () => h('p', { class: 'alert info small' }, t('Please note: the appointment is subject to change. If we need to move it, we will contact you first and agree a new time with you.'));
+
+function bookForm() {
+  const box = h('div', {}, h('p', { class: 'muted' }, t('Loading available times…')));
+  api('GET', `/api/public/quote/${encodeURIComponent(tok)}/slots`).then((r) => {
+    if (!r.days.length) return fill(box, h('p', {}, t('No online times are free right now. We will contact you to book your inspection.')));
+    fill(box, ...r.days.map((d) => h('p', {}, h('b', {}, fmtDay(d.date)), ' ', d.slots.map((tm) => h('button', { class: 'btn alt sm', onclick: () => book(d.date, tm) }, tm)))));
+  }).catch((e) => fill(box, h('p', {}, e.message)));
+  return h('div', {}, h('h2', {}, t('Choose your inspection time')), h('p', { class: 'alert good' }, t('Your payment is received. Thank you.')),
+    h('p', {}, `${t('The earliest available date is 3 business days from today.')} ${t('Times are Dubai time.')}`), notice(), box);
+}
+async function book(date, time) {
+  try { q = await api('POST', `/api/public/quote/${encodeURIComponent(tok)}/book`, { date, time }); draw(); window.scrollTo(0, 0); }
+  catch (e) { toast(e.message, 6000); }
 }
 
 async function pay() {

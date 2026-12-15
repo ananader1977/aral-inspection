@@ -326,6 +326,8 @@ export function registerOpsRoutes(app, ctx) {
     if (!ag) throw new HttpError(404, 'Not found');
     pdf(res, await ctx.docs.agreementPdf(ag.id), `Agreement-${q.number}.pdf`);
   });
+  app.get('/api/public/quote/:t/slots', (req, res) => { limit(req, 'pq', 120, 10 * 60 * 1000); res.json(J.bookingSlots(req.params.t)); });
+  app.post('/api/public/quote/:t/book', async (req, res) => { limit(req, 'pqb', 20, 60 * 60 * 1000); res.json(await J.bookAppointment(req.params.t, await req.json(), ip(req))); });
   app.post('/api/public/quote/:t/pay', async (req, res) => {
     limit(req, 'pqp', 30, 60 * 60 * 1000);
     const q = db.prepare('SELECT id FROM quotations WHERE public_token=?').get(req.params.t);

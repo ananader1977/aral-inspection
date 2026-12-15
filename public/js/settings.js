@@ -11,7 +11,7 @@ const SETTING_LABELS = {
   bank_name: 'Bank name', bank_account_name: 'Account name', bank_account_number: 'Account number', bank_iban: 'IBAN', bank_swift: 'SWIFT code',
   job_prefix: 'Job prefix', next_job_no: 'Next job no.', quote_prefix: 'Quotation prefix', next_quote_no: 'Next quotation no.', report_prefix: 'Report prefix', next_report_no: 'Next report no.',
   invoice_prefix: 'Invoice prefix', next_invoice_no: 'Next invoice no.', credit_prefix: 'Credit note prefix', next_credit_no: 'Next credit note no.', number_digits: 'Digits in numbers',
-  quote_validity_days: 'Quotation valid for (days)', deposit_pct: 'Advance payment (%)', payment_terms_days: 'Credit terms for companies (days)', reminder_days: 'Reminder before expiry (days)', default_turnaround: 'Report delivery (printed on quotations)',
+  quote_validity_days: 'Quotation valid for (days)', deposit_pct: 'Advance payment (%)', payment_terms_days: 'Credit terms for companies (days)', reminder_days: 'Reminder before expiry (days)', booking_min_days: 'Earliest online booking (business days ahead)', booking_slots: 'Online booking start times (comma separated)', default_turnaround: 'Report delivery (printed on quotations)',
   default_commission_pct: 'Inspector commission (%)', monthly_job_target: 'Monthly job target', review_score_target: 'Review score target',
   brand_navy: 'Navy', brand_blue: 'Blue', brand_copper: 'Copper', ui_default_lang: 'Default screen language',
 };

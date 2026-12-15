@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { HttpError } from './http.js';
 import { tx, formatNumber } from './db.js';
 import { cleanMobile, isEmail, clampStr } from './util.js';
-import { parseDateKey, dateKey, round2, money, fmtRange, HOUR, DAY, yearOf } from './time.js';
+import { parseDateKey, dateKey, dubaiMidnight, parts, round2, money, fmtRange, HOUR, DAY, yearOf } from './time.js';
 import { layout, rows, plainRows } from './emails.js';
 import { buildIcs } from './ics.js';
 
@@ -302,12 +302,12 @@ export function createJobs(ctx) {
   const quoteLines = (id) => db.prepare('SELECT * FROM quote_lines WHERE quotation_id=? ORDER BY pos').all(id);
   const quoteUrl = (q) => `${ctx.config.baseUrl}/quote.html?t=${q.public_token}`;
 
-  async function sendQuote(user, qid) {
+  async function sendQuote(user, qid, { emailOptional = false } = {}) {
     const q = quoteById(qid);
     if (!['draft', 'sent'].includes(q.status)) throw new HttpError(409, 'Only a draft quotation can be sent.');
     if (q.total <= 0) throw new HttpError(400, 'Add a price before sending the quotation.');
     const j = getJob(q.job_id);
-    if (!j.client_email) throw new HttpError(400, 'Add the client email before sending.');
+    if (!j.client_email && !emailOptional) throw new HttpError(400, 'Add the client email before sending.');
     tx(db, () => {
       db.prepare("UPDATE quotations SET status='sent', sent_at=? WHERE id=?").run(ctx.now(), qid);
       move(user, q.job_id, 'quoted', `Quotation ${quoteNo(q)} sent`);
@@ -315,7 +315,7 @@ export function createJobs(ctx) {
     const pdf = ctx.docs.quotePdf(qid);
     const s = S();
     const url = quoteUrl(q);
-    await ctx.mailer.send({
+    if (j.client_email) await ctx.mailer.send({
       to: j.client_email, jobId: j.id, template: 'quotation',
       subject: `Your inspection quotation ${quoteNo(q)} – ${s.company_name}`,
       text: `Dear ${j.client_name},\n\nThank you for your enquiry. Please find our quotation ${quoteNo(q)} attached (AED ${money(q.total)}).\n\nReview and accept it here: ${url}\n\nOnce you accept, you will sign the service agreement online and we will book your inspection.\n\n${s.company_name}`,
@@ -343,6 +343,7 @@ export function createJobs(ctx) {
       agreement: ag ? { signed: !!ag.signed_at, signed_name: ag.signed_name, signed_at: ag.signed_at } : null,
       credit: j.client_kind === 'company', due_now: j.client_kind === 'company' ? 0 : round2(Math.max(0, due - paid)), paid, job_status: j.status,
       payments: ctx.config.paymentProvider, superseded: q.status === 'superseded',
+      appointment: j.scheduled_start ? fmtRange(j.scheduled_start, j.scheduled_end) : null, can_book: j.status === 'paid', earliest_date: earliestBookable(),
     };
   }
 
@@ -529,6 +530,60 @@ export function createJobs(ctx) {
     return getJob(jobId);
   }
 
+
+  // ---- customer self-service: auto quotation and appointment booking ----
+  /** Lead from the website -> job order -> quotation from the price catalog, ready for the customer to accept. Returns the quote token. */
+  async function autoQuote(leadId) {
+    const jobId = convertLead(null, leadId);
+    const qid = saveQuote(null, jobId, {});
+    await sendQuote(null, qid, { emailOptional: true });
+    return quoteById(qid).public_token;
+  }
+
+  const SLOTS = () => String(S().booking_slots || '09:00,13:00').split(',').map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x));
+  const JOB_HOURS = 3;
+  /** First bookable day: N business days after today. shortcut: business days are Mon-Fri, public holidays are not skipped, the office adjusts those by hand. */
+  function earliestBookable() {
+    let d = dubaiMidnight(ctx.now()), n = 0;
+    const need = Math.max(1, Number(S().booking_min_days) || 3);
+    while (n < need) { d += DAY; const w = parts(d).dow; if (w !== 0 && w !== 6) n++; }
+    return dateKey(d);
+  }
+  function bookJob(tok) {
+    const q = db.prepare("SELECT * FROM quotations WHERE public_token=? AND status<>'draft'").get(String(tok || ''));
+    if (!q) throw new HttpError(404, 'This link is not valid.');
+    return getJob(q.job_id);
+  }
+  function freeInspector(j, start, end) {
+    if (j.needs_thermal && !freeEquipment(start, end, j.id).some((e) => e.kind === 'thermal' && e.ok)) return null;
+    return availableInspectors(start, end, { thermal: !!j.needs_thermal, exceptJob: j.id }).find((i) => i.ok) || null;
+  }
+  function bookingSlots(tok) {
+    const j = bookJob(tok);
+    if (j.status !== 'paid') throw new HttpError(409, 'You can choose your appointment once the payment is received.');
+    const first = parseDateKey(earliestBookable()), days = [];
+    for (let i = 0; i < 45 && days.length < 14; i++) {
+      const d = first + i * DAY, w = parts(d).dow;
+      if (w === 0 || w === 6) continue;
+      const slots = SLOTS().filter((t) => { const [h, m] = t.split(':').map(Number); const st = d + (h * 60 + m) * 60000; return freeInspector(j, st, st + JOB_HOURS * HOUR); });
+      if (slots.length) days.push({ date: dateKey(d), slots });
+    }
+    return { earliest: earliestBookable(), days };
+  }
+  async function bookAppointment(tok, { date, time }, ip) {
+    const j = bookJob(tok);
+    if (j.status !== 'paid') throw new HttpError(409, j.status === 'scheduled' ? 'Your appointment is already booked. Please contact us to change it.' : 'You can choose your appointment once the payment is received.');
+    const day = parseDateKey(date);
+    if (day === null || date < earliestBookable() || [0, 6].includes(parts(day).dow)) throw new HttpError(400, `Please choose a weekday on or after ${earliestBookable()}.`);
+    if (!SLOTS().includes(String(time))) throw new HttpError(400, 'Choose one of the available times.');
+    const [h, m] = String(time).split(':').map(Number), start = day + (h * 60 + m) * 60000;
+    const ins = freeInspector(j, start, start + JOB_HOURS * HOUR);
+    if (!ins) throw new HttpError(409, 'That time has just been taken. Please choose another.');
+    await schedule(null, j.id, { date, time, hours: JOB_HOURS, inspector_id: ins.id });
+    audit(null, 'jobs', j.id, 'customer_booking', null, { date, time }, ip);
+    return publicQuote(tok);
+  }
+
   function icsFor(j, s) {
     return buildIcs([{ uid: `${j.number}@aral-inspection`, start: j.scheduled_start, end: j.scheduled_end, summary: `${s.company_short} inspection – ${j.service_name}`, description: plainRows([['Job', j.number], ['Client', j.client_name], ['Mobile', j.client_mobile], ['Inspector', j.inspector_name], ['Access', j.access_notes]]), location: [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community, j.emirate].filter(Boolean).join(', ') }], { name: s.company_name, alarmMinutes: 120, now: ctx.now(), method: 'PUBLISH' });
   }
@@ -539,7 +594,7 @@ export function createJobs(ctx) {
     const where = [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ');
     const ics = { filename: `${j.number}.ics`, contentType: 'text/calendar; charset=utf-8; method=PUBLISH', content: Buffer.from(icsFor(j, s)) };
     if (j.client_email) await ctx.mailer.send({ to: j.client_email, jobId, template: 'inspection_confirmation', subject: `${resched ? 'New date for' : 'Confirmed:'} your inspection – ${when}`,
-      text: `Dear ${j.client_name},\n\nYour inspection is ${resched ? 'now' : ''} booked for ${when} at ${where}. Inspector: ${j.inspector_name}.\n\nPlease make sure AC and DEWA are connected and activated and our team should have full access to the property by the landlord without any restriction.\n\n${s.company_name}`,
+      text: `Dear ${j.client_name},\n\nYour inspection is ${resched ? 'now' : ''} booked for ${when} at ${where}. Inspector: ${j.inspector_name}.\n\nPlease note that the appointment is subject to change; if we need to move it we will contact you first.\n\nPlease make sure AC and DEWA are connected and activated and our team should have full access to the property by the landlord without any restriction.\n\n${s.company_name}`,
       html: layout(s, resched ? 'Your inspection has a new date' : 'Your inspection is booked', `<p>Dear ${j.client_name},</p>${rows([['When', when], ['Where', where], ['Inspector', j.inspector_name], ['Job', j.number]])}<p><b>Before we come:</b> please make sure the air conditioning and DEWA are connected and we can get access to the property.</p>`), attachments: [ics] });
     ctx.push.later(() => ctx.push.toInspector(j.inspector_id, { title: `${resched ? 'Rescheduled' : 'New job'}: ${j.number}`, body: `${when} · ${where}`, url: `/app/#inspect/${j.id}`, tag: j.number }));
     const ins = db.prepare('SELECT email FROM inspectors WHERE id=?').get(j.inspector_id);
@@ -567,5 +622,5 @@ export function createJobs(ctx) {
     }));
   }
 
-  return { nextNumber, move, event, upsertClient, createJob, convertLead, updateJob, listJobs, getJob, jobDetail, cancelJob, defaultLines, saveQuote, quoteById, quoteLines, quoteNo, quoteUrl, sendQuote, publicQuote, decideQuote, signAgreement, sendSigningLink, signForClient, paidForJob, recordQuotePayment, notifyOffice, availableInspectors, freeEquipment, schedule, calendar, feedEvents, icsFor, totals, JOB_STATUS_LABEL };
+  return { nextNumber, move, event, upsertClient, createJob, convertLead, updateJob, listJobs, getJob, jobDetail, cancelJob, defaultLines, saveQuote, quoteById, quoteLines, quoteNo, quoteUrl, sendQuote, publicQuote, decideQuote, signAgreement, sendSigningLink, signForClient, paidForJob, recordQuotePayment, notifyOffice, availableInspectors, freeEquipment, schedule, autoQuote, bookingSlots, bookAppointment, calendar, feedEvents, icsFor, totals, JOB_STATUS_LABEL };
 }

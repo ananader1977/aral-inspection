@@ -6,8 +6,7 @@ import { startTestApp, SA } from './helpers.js';
 async function seedBusiness(t) {
   const { call, ctx } = t;
   await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', email: 's@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', consent: true });
-  const lid = ctx.db.prepare('SELECT id FROM leads ORDER BY id DESC').get().id;
-  for (const st of ['contacted', 'qualified', 'onboarding', 'converted']) assert.equal((await call('sa', 'PUT', `/api/app/leads/${lid}`, { status: st })).status, 200);
+  
   await call('sa', 'POST', '/api/app/books/expenses', { date: '2026-11-01', account: 'EXP-SUBS', description: 'Test', amount: 100, paid_from: 'bank' }).catch(() => {});
 }
 
@@ -32,8 +31,7 @@ test('go-live reset: wrong password and phrase are refused; correct one clears b
     assert.equal(n('users'), users); assert.equal(n('services'), services);
     // numbering starts again at 1
     await call(null, 'POST', '/api/public/leads', { name: 'First Real', mobile: '0507654321', email: 'r@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, community: 'Marina', consent: true });
-    const lid = ctx.db.prepare('SELECT id FROM leads ORDER BY id DESC').get().id;
-    for (const st of ['contacted', 'qualified', 'onboarding', 'converted']) await call('sa', 'PUT', `/api/app/leads/${lid}`, { status: st });
+    
     assert.match(ctx.db.prepare('SELECT number FROM jobs').get().number, /00001$/);
     // live: only once
     assert.equal((await call('sa', 'POST', '/api/app/golive/reset', { password: SA.password, phrase: 'RESET' })).status, 409);

@@ -88,7 +88,7 @@ export function registerRoutes(app, ctx) {
     limit(req, 'lead', 8, 60 * 60 * 1000);
     const r = await ctx.leads.createPublic(await req.json(), ip(req));
     // the price is calculated here and only returned once the lead is saved
-    res.json({ ok: true, ref: r.id ? `L-${String(r.id).padStart(5, '0')}` : '', estimate: r.estimate || null });
+    res.json({ ok: true, ref: r.id ? `L-${String(r.id).padStart(5, '0')}` : '', estimate: r.estimate || null, quote_token: r.quote_token || null });
   });
 
   // ---------- leads (staff) ----------

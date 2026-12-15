@@ -82,7 +82,12 @@ export function createLeads(ctx) {
         template: 'lead_ack',
       });
     }
-    return { id, estimate };
+    // individual with a priced service: open the job order and quotation straight away so the customer can accept, sign, pay and book online
+    let quote_token = null;
+    if (v.service_code && v.client_type === 'individual' && estimate && !estimate.quote_needed && estimate.total > 0) {
+      try { quote_token = await ctx.jobs.autoQuote(id); } catch (e) { console.error('auto quotation failed', e.message); } // the lead is already saved; the office follows up by hand
+    }
+    return { id, estimate, quote_token };
   }
 
   function createManual(user, body, ip) {

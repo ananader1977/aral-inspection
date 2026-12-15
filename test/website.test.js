@@ -50,7 +50,7 @@ test('price calculation: base price, add-ons, urgent surcharge, VAT and commerci
 test('booking request becomes a lead, emails the office and the client, and is managed by the admin', async () => {
   const t = await startTestApp();
   try {
-    const good = { name: 'Sara Buyer', mobile: '050 123 4567', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Dubai Hills Estate', preferred_date: '2026-10-25', estimate_total: 1800, referral_code: 'agent7', consent: true };
+    const good = { name: 'Sara Buyer', mobile: '050 123 4567', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Dubai Hills Estate', preferred_date: '2026-10-25', estimate_total: 1800, referral_code: 'agent7', consent: true, client_type: 'company' };
     assert.equal((await post(t, '/api/public/leads', { ...good, name: '' })).status, 400);
     assert.equal((await post(t, '/api/public/leads', { ...good, mobile: 'abc' })).status, 400);
     assert.equal((await post(t, '/api/public/leads', { ...good, consent: false })).status, 400);

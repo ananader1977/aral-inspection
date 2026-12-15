@@ -17,7 +17,7 @@ const AR = {
   step2: '2. بياناتك', fName: 'الاسم الكامل', fMobile: 'الجوال (واتساب)', fEmail: 'البريد الإلكتروني (اختياري)', fDate: 'التاريخ المفضل', fBuilding: 'المبنى / المشروع ورقم الوحدة', fRef: 'رمز الوسيط (إن وجد)',
   fMsg: 'هل هناك ما يجب أن نعرفه؟ (موعد التسليم، الدخول للعقار، أسئلة)', fConsent: 'أوافق على تواصل A R A L معي هاتفيًا أو عبر واتساب أو البريد بخصوص هذا الطلب.',
   fSubmit: 'أرسل واعرض سعري', fNote: 'لا دفع الآن. نؤكد الموعد ونرسل عرض السعر أولاً.',
-  doneTitle: 'شكرًا لك، استلمنا طلبك', doneText: 'سنتصل بك أو نراسلك عبر واتساب قريبًا لتأكيد الموعد. رقم المرجع:', doneWa: 'راسلنا على واتساب الآن',
+  doneTitle: 'شكرًا لك، استلمنا طلبك', doneText: 'سنتصل بك أو نراسلك عبر واتساب قريبًا لتأكيد الموعد. رقم المرجع:', doneWa: 'راسلنا على واتساب الآن', doneOnline: 'اقبل عرض السعر ووقّع الاتفاقية وادفع واحجز موعدك الآن',
   svcKick: 'سكني', svcTitle: 'فحص لكل مرحلة من مراحل امتلاك المنزل',
   s1t: 'فحص قبل الشراء', s1d: 'قبل توقيع مذكرة التفاهم أو نقل الملكية: تقرير كامل عن الحالة تستخدمه للتفاوض مع البائع. يشمل إعادة فحص واحدة.',
   s2t: 'فحص التسليم', s2d: 'قبل استلام مفاتيح وحدة جديدة: أكثر من 200 نقطة فحص وقائمة عيوب بصيغة المطور، مع إعادة فحص بعد الإصلاح.',
@@ -185,6 +185,7 @@ $('#bookForm').addEventListener('submit', async (e) => {
     const wa = waLink(`${lang === 'ar' ? 'مرحبًا، أرسلت طلب حجز' : 'Hello, I sent a booking request'} ${r.ref || ''}`);
     if (wa) { $('#waDone').href = wa; $('#waDone').classList.remove('hide'); }
     if (!business) showEstimate(r.estimate);
+    if (r.quote_token) { const a = $('#onlineBtn'); a.href = `/quote.html?t=${encodeURIComponent(r.quote_token)}`; a.classList.remove('hide'); }
     $('#done').classList.remove('hide'); $('#done').focus();
   } catch (x) { show(x.message || L(MSG.net)); }
   finally { btn.disabled = false; btn.textContent = label; }
