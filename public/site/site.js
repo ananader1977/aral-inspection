@@ -56,7 +56,7 @@ const MSG = {
   quote: ['We will send you a tailored quotation within one working day.', 'سنرسل لك عرض سعر مخصصًا خلال يوم عمل واحد.'],
   total: ['Total', 'الإجمالي'], vat: ['VAT', 'الضريبة'], excl: ['Price before VAT', 'السعر قبل الضريبة'], noVat: ['No VAT is charged', 'لا تُضاف ضريبة'],
   report: ['Report within {h} hours', 'التقرير خلال {h} ساعة'], reinsp: ['Includes one re-inspection', 'يشمل إعادة فحص واحدة'],
-  needName: ['Please enter your name.', 'يرجى إدخال الاسم.'], needEmail: ['Please enter your email address.', 'يرجى إدخال البريد الإلكتروني.'], needDate: ['Please choose your preferred date.', 'يرجى اختيار التاريخ المفضل.'], needBuilding: ['Please enter the building / project and unit.', 'يرجى إدخال المبنى / المشروع ورقم الوحدة.'], needMobile: ['Please enter your mobile number.', 'يرجى إدخال رقم الجوال.'], needConsent: ['Please tick the box to agree to be contacted.', 'يرجى الموافقة على التواصل معك.'],
+  needName: ['Please enter your name.', 'يرجى إدخال الاسم.'], needEmail: ['Please enter your email address.', 'يرجى إدخال البريد الإلكتروني.'], needDate: ['Please choose your preferred date.', 'يرجى اختيار التاريخ المفضل.'], needBuilding: ['Please enter the building / project and unit.', 'يرجى إدخال المبنى / المشروع ورقم الوحدة.'], needCommunity: ['Please enter your community.', 'يرجى إدخال المنطقة / المجتمع السكني.'], needMobile: ['Please enter your mobile number.', 'يرجى إدخال رقم الجوال.'], needConsent: ['Please tick the box to agree to be contacted.', 'يرجى الموافقة على التواصل معك.'],
   needType: ['Please choose the property type and bedrooms.', 'يرجى اختيار نوع العقار وعدد غرف النوم.'], choose: ['Select…', 'اختر…'],
   sending: ['Sending…', 'جارٍ الإرسال…'], net: ['Network problem. Please try again or WhatsApp us.', 'مشكلة في الاتصال. حاول مرة أخرى أو راسلنا عبر واتساب.'],
   bizMsg: ['Business enquiry (bank / developer / owners association): ', 'استفسار للشركات (بنك / مطور / جمعية ملاك): '],
@@ -178,6 +178,7 @@ $('#bookForm').addEventListener('submit', async (e) => {
   if (!f.name.value.trim()) return show(L(MSG.needName));
   if (!f.mobile.value.trim()) return show(L(MSG.needMobile));
   if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) return show(L(MSG.needEmail));
+  if (!f.community.value.trim()) return show(L(MSG.needCommunity));
   if (!f.building.value.trim()) return show(L(MSG.needBuilding));
   if (!f.preferred_date.value) return show(L(MSG.needDate));
   if (!f.consent.checked) return show(L(MSG.needConsent));

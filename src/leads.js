@@ -16,6 +16,7 @@ export function createLeads(ctx) {
     const mobile = cleanMobile(String(body.mobile || ''));
     if (!mobile) throw new HttpError(400, 'Please enter a valid mobile number, e.g. +971 50 123 4567.');
     const email = clampStr(body.email, 254);
+    if (publicForm && !clampStr(body.community, 120)) throw new HttpError(400, 'Please enter your community.');
     if (publicForm && !clampStr(body.building, 200)) throw new HttpError(400, 'Please enter the building / project and unit.');
     if (publicForm && !clampStr(body.preferred_date, 10)) throw new HttpError(400, 'Please choose your preferred date.');
     if (publicForm && !email) throw new HttpError(400, 'Please enter your email address.');

@@ -126,13 +126,13 @@ test('prices flattened by the earlier release are restored by unit type', async 
 test('the price is returned only after the enquiry is saved, and is worked out by the server', async () => {
   const t = await startTestApp();
   try {
-    const r = await post(t, '/api/public/leads', { name: 'Price Seeker', mobile: '050 111 2233', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'p@example.com', consent: true, service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, estimate_total: 1 });
+    const r = await post(t, '/api/public/leads', { name: 'Price Seeker', mobile: '050 111 2233', community: 'Downtown Dubai', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'p@example.com', consent: true, service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, estimate_total: 1 });
     assert.equal(r.status, 200);
     assert.equal(r.body.estimate.total, 1800);
     await t.login('sa', SA.email, SA.password);
     const leads = await t.call('sa', 'GET', '/api/app/leads');
     assert.equal(leads.body.rows.find((l) => l.name === 'Price Seeker').estimate_total, 1800); // not the 1 the browser claimed
-    const bad = await post(t, '/api/public/leads', { name: 'No Consent', mobile: '050 111 2244', building: 'Tower 1, 101', preferred_date: '2099-10-25', service_code: 'OWN-PPI' });
+    const bad = await post(t, '/api/public/leads', { name: 'No Consent', mobile: '050 111 2244', community: 'Downtown Dubai', building: 'Tower 1, 101', preferred_date: '2099-10-25', service_code: 'OWN-PPI' });
     assert.equal(bad.status, 400);
     assert.equal(bad.body.estimate, undefined);
   } finally { await t.close(); }

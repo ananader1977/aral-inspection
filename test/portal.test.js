@@ -50,7 +50,7 @@ test('website lead becomes job + quotation; customer pays then books a slot at l
 test('preferred date on the website form must be at least 3 business days ahead', async () => {
   const t = await startTestApp();
   try {
-    const body = { name: 'Omar', mobile: '0507654321', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'omar@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const body = { name: 'Omar', mobile: '0507654321', community: 'Downtown Dubai', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'omar@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
     const soon = new Date(t.clock.now() + 4 * 3600e3 + 86400e3).toISOString().slice(0, 10);
     assert.equal((await t.call(null, 'POST', '/api/public/leads', { ...body, preferred_date: soon })).status, 400);
     const site = (await t.call(null, 'GET', '/api/public/site')).body;
@@ -72,7 +72,7 @@ test('price is available before the enquiry is sent', async () => {
 test('a repeat submit within 10 minutes still returns the quotation link (same email only)', async () => {
   const t = await startTestApp();
   try {
-    const body = { name: 'Sara', mobile: '0501234567', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const body = { name: 'Sara', mobile: '0501234567', community: 'Downtown Dubai', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
     const a = await t.call(null, 'POST', '/api/public/leads', body), b = await t.call(null, 'POST', '/api/public/leads', body);
     assert.ok(a.body.quote_token);
     assert.equal(b.body.quote_token, a.body.quote_token);
