@@ -9,7 +9,7 @@ test('website lead becomes job + quotation; customer pays then books a slot at l
     await t.login('sa', SA.email, SA.password);
     ctx.db.prepare("INSERT INTO inspectors(name,email,licence_expiry,insurance_expiry,agreement_expiry,thermal_certified,created_at) VALUES('Eng. Auto','a@test.local','2099-12-31','2099-12-31','2099-12-31',1,?)").run(t.clock.now());
     ctx.db.prepare("INSERT INTO equipment(name,kind,calibration_due) VALUES('Thermal #1','thermal','2099-06-30')").run();
-    const r = await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', consent: true });
+    const r = await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', consent: true });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const tok = r.body.quote_token;
     assert.ok(tok, 'quote link returned');
@@ -50,7 +50,7 @@ test('website lead becomes job + quotation; customer pays then books a slot at l
 test('preferred date on the website form must be at least 3 business days ahead', async () => {
   const t = await startTestApp();
   try {
-    const body = { name: 'Omar', mobile: '0507654321', email: 'omar@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const body = { name: 'Omar', mobile: '0507654321', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'omar@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
     const soon = new Date(t.clock.now() + 4 * 3600e3 + 86400e3).toISOString().slice(0, 10);
     assert.equal((await t.call(null, 'POST', '/api/public/leads', { ...body, preferred_date: soon })).status, 400);
     const site = (await t.call(null, 'GET', '/api/public/site')).body;
@@ -72,7 +72,7 @@ test('price is available before the enquiry is sent', async () => {
 test('a repeat submit within 10 minutes still returns the quotation link (same email only)', async () => {
   const t = await startTestApp();
   try {
-    const body = { name: 'Sara', mobile: '0501234567', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const body = { name: 'Sara', mobile: '0501234567', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
     const a = await t.call(null, 'POST', '/api/public/leads', body), b = await t.call(null, 'POST', '/api/public/leads', body);
     assert.ok(a.body.quote_token);
     assert.equal(b.body.quote_token, a.body.quote_token);

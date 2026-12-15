@@ -42,7 +42,7 @@ test('individual client: website lead to issued report, invoice and commission',
   const { call, ctx } = t;
   try {
     // website enquiry → job
-    const lead = await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', email: 'sara@example.com', service: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', building: 'IL Primo', addons: ['ADD-THM'], consent: true }, { csrf: false });
+    const lead = await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', email: 'sara@example.com', service: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', building: 'IL Primo', preferred_date: '2099-10-25', addons: ['ADD-THM'], consent: true }, { csrf: false });
     assert.equal(lead.status, 200, JSON.stringify(lead.body));
     const leadId = ctx.db.prepare('SELECT id FROM leads ORDER BY id DESC').get().id;
     const conv = await call('sa', 'POST', `/api/app/leads/${leadId}/convert`);

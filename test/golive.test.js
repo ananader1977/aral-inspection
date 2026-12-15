@@ -5,7 +5,7 @@ import { startTestApp, SA } from './helpers.js';
 
 async function seedBusiness(t) {
   const { call, ctx } = t;
-  await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', email: 's@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', consent: true });
+  await call(null, 'POST', '/api/public/leads', { name: 'Sara Buyer', mobile: '0501234567', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 's@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, community: 'Downtown Dubai', consent: true });
   
   await call('sa', 'POST', '/api/app/books/expenses', { date: '2026-11-01', account: 'EXP-SUBS', description: 'Test', amount: 100, paid_from: 'bank' }).catch(() => {});
 }
@@ -30,7 +30,7 @@ test('go-live reset: wrong password and phrase are refused; correct one clears b
     assert.equal(ctx.db.prepare("SELECT COUNT(*) n FROM files WHERE purpose='photo'").get().n, 0);
     assert.equal(n('users'), users); assert.equal(n('services'), services);
     // numbering starts again at 1
-    await call(null, 'POST', '/api/public/leads', { name: 'First Real', mobile: '0507654321', email: 'r@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, community: 'Marina', consent: true });
+    await call(null, 'POST', '/api/public/leads', { name: 'First Real', mobile: '0507654321', building: 'Tower 1, 101', preferred_date: '2099-10-25', email: 'r@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, community: 'Marina', consent: true });
     
     assert.match(ctx.db.prepare('SELECT number FROM jobs').get().number, /00001$/);
     // live: only once
