@@ -622,5 +622,5 @@ export function createJobs(ctx) {
     }));
   }
 
-  return { nextNumber, move, event, upsertClient, createJob, convertLead, updateJob, listJobs, getJob, jobDetail, cancelJob, defaultLines, saveQuote, quoteById, quoteLines, quoteNo, quoteUrl, sendQuote, publicQuote, decideQuote, signAgreement, sendSigningLink, signForClient, paidForJob, recordQuotePayment, notifyOffice, availableInspectors, freeEquipment, schedule, autoQuote, bookingSlots, bookAppointment, calendar, feedEvents, icsFor, totals, JOB_STATUS_LABEL };
+  return { nextNumber, move, event, upsertClient, createJob, convertLead, updateJob, listJobs, getJob, jobDetail, cancelJob, defaultLines, saveQuote, quoteById, quoteLines, quoteNo, quoteUrl, sendQuote, publicQuote, decideQuote, signAgreement, sendSigningLink, signForClient, paidForJob, recordQuotePayment, notifyOffice, availableInspectors, freeEquipment, schedule, autoQuote, bookingSlots, bookAppointment, earliestBookable, calendar, feedEvents, icsFor, totals, JOB_STATUS_LABEL };
 }

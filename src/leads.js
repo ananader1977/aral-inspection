@@ -23,6 +23,7 @@ export function createLeads(ctx) {
     if (service && !db.prepare('SELECT 1 FROM services WHERE code=? AND active=1').get(service)) throw new HttpError(400, 'Choose a service.');
     const date = clampStr(body.preferred_date, 10);
     if (date && parseDateKey(date) === null) throw new HttpError(400, 'Choose a date from the calendar.');
+    if (publicForm && date && date < ctx.jobs.earliestBookable()) throw new HttpError(400, `The earliest available date is ${ctx.jobs.earliestBookable().split('-').reverse().join('/')} (3 business days from today).`);
     if (publicForm && !body.consent) throw new HttpError(400, 'Please agree to be contacted about your enquiry.');
     const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
     return {

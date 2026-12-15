@@ -69,7 +69,7 @@ export function registerRoutes(app, ctx) {
     const svc = db.prepare("SELECT code, name, name_ar, segment, is_addon, includes_reinspection, default_sla_hours FROM services WHERE active=1 AND (segment='owner' OR is_addon=1) ORDER BY sort").all();
     const branch = db.prepare('SELECT address, phone FROM branches WHERE is_default=1 AND active=1').get();
     const lk = (list) => db.prepare('SELECT value FROM lookups WHERE list=? AND active=1 ORDER BY sort, value').all(list).map((r) => r.value);
-    res.json({ env: config.appEnv,
+    res.json({ env: config.appEnv, earliest_date: ctx.jobs.earliestBookable(),
       company: s.company_name, tagline: s.tagline, phone: s.phone || branch?.phone || '', mobile: s.mobile, email: s.email, website: s.website,
       address: branch?.address || '', rera: s.rera_reg_no, licence: s.det_licence_no, vat_registered: s.vat_registered === '1', vat_rate: Number(s.vat_rate),
       services: svc, communities: lk('community'),
