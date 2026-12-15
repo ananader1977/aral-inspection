@@ -14,7 +14,7 @@ const AR = {
   step1: '1. العقار', fService: 'الخدمة', fType: 'نوع العقار', fBeds: 'عدد غرف النوم', fCommunity: 'المنطقة', fAddons: 'خدمة إضافية',
   estTitle: 'السعر التقديري', estEmpty: 'اختر الخدمة ونوع العقار وعدد غرف النوم ليظهر لك السعر.',
   incl1: 'تقرير لكل غرفة مع الصور والفيديو', incl2: 'أكثر من 20 نقطة فحص: التكييف والكهرباء والسباكة والرطوبة', incl3: 'يراجعه المدير الفني', incl4: 'مكالمة متابعة لشرح النتائج',
-  step2: '2. بياناتك', fName: 'الاسم الكامل', fMobile: 'الجوال (واتساب)', fEmail: 'البريد الإلكتروني (اختياري)', fDate: 'التاريخ المفضل', fBuilding: 'المبنى / المشروع ورقم الوحدة', fRef: 'رمز الوسيط (إن وجد)',
+  step2: '2. بياناتك', fName: 'الاسم الكامل', fMobile: 'الجوال (واتساب)', fEmail: 'البريد الإلكتروني', fDate: 'التاريخ المفضل', fBuilding: 'المبنى / المشروع ورقم الوحدة', fRef: 'رمز الوسيط (إن وجد)',
   fMsg: 'هل هناك ما يجب أن نعرفه؟ (موعد التسليم، الدخول للعقار، أسئلة)', fConsent: 'أوافق على تواصل A R A L معي هاتفيًا أو عبر واتساب أو البريد بخصوص هذا الطلب.',
   fSubmit: 'أرسل واعرض سعري', fNote: 'لا دفع الآن. نؤكد الموعد ونرسل عرض السعر أولاً.',
   doneTitle: 'شكرًا لك، استلمنا طلبك', doneText: 'سنتصل بك أو نراسلك عبر واتساب قريبًا لتأكيد الموعد. رقم المرجع:', doneWa: 'راسلنا على واتساب الآن', doneOnline: 'عرض السعر والدفع',
@@ -56,7 +56,7 @@ const MSG = {
   quote: ['We will send you a tailored quotation within one working day.', 'سنرسل لك عرض سعر مخصصًا خلال يوم عمل واحد.'],
   total: ['Total', 'الإجمالي'], vat: ['VAT', 'الضريبة'], excl: ['Price before VAT', 'السعر قبل الضريبة'], noVat: ['No VAT is charged', 'لا تُضاف ضريبة'],
   report: ['Report within {h} hours', 'التقرير خلال {h} ساعة'], reinsp: ['Includes one re-inspection', 'يشمل إعادة فحص واحدة'],
-  needName: ['Please enter your name.', 'يرجى إدخال الاسم.'], needMobile: ['Please enter your mobile number.', 'يرجى إدخال رقم الجوال.'], needConsent: ['Please tick the box to agree to be contacted.', 'يرجى الموافقة على التواصل معك.'],
+  needName: ['Please enter your name.', 'يرجى إدخال الاسم.'], needEmail: ['Please enter your email address.', 'يرجى إدخال البريد الإلكتروني.'], needMobile: ['Please enter your mobile number.', 'يرجى إدخال رقم الجوال.'], needConsent: ['Please tick the box to agree to be contacted.', 'يرجى الموافقة على التواصل معك.'],
   needType: ['Please choose the property type and bedrooms.', 'يرجى اختيار نوع العقار وعدد غرف النوم.'], choose: ['Select…', 'اختر…'],
   sending: ['Sending…', 'جارٍ الإرسال…'], net: ['Network problem. Please try again or WhatsApp us.', 'مشكلة في الاتصال. حاول مرة أخرى أو راسلنا عبر واتساب.'],
   bizMsg: ['Business enquiry (bank / developer / owners association): ', 'استفسار للشركات (بنك / مطور / جمعية ملاك): '],
@@ -177,6 +177,7 @@ $('#bookForm').addEventListener('submit', async (e) => {
   err.classList.add('hide');
   if (!f.name.value.trim()) return show(L(MSG.needName));
   if (!f.mobile.value.trim()) return show(L(MSG.needMobile));
+  if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) return show(L(MSG.needEmail));
   if (!f.consent.checked) return show(L(MSG.needConsent));
   const c = chosen();
   if (!c) return show(L(MSG.needType));

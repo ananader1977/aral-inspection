@@ -16,6 +16,7 @@ export function createLeads(ctx) {
     const mobile = cleanMobile(String(body.mobile || ''));
     if (!mobile) throw new HttpError(400, 'Please enter a valid mobile number, e.g. +971 50 123 4567.');
     const email = clampStr(body.email, 254);
+    if (publicForm && !email) throw new HttpError(400, 'Please enter your email address.');
     if (email && !isEmail(email)) throw new HttpError(400, 'Please enter a valid email address or leave it empty.');
     const type = clampStr(body.property_type, 30);
     if (type && ![...RESIDENTIAL_TYPES, ...COMMERCIAL_TYPES].includes(type)) throw new HttpError(400, 'Choose a property type.');

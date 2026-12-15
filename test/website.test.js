@@ -126,7 +126,7 @@ test('prices flattened by the earlier release are restored by unit type', async 
 test('the price is returned only after the enquiry is saved, and is worked out by the server', async () => {
   const t = await startTestApp();
   try {
-    const r = await post(t, '/api/public/leads', { name: 'Price Seeker', mobile: '050 111 2233', consent: true, service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, estimate_total: 1 });
+    const r = await post(t, '/api/public/leads', { name: 'Price Seeker', mobile: '050 111 2233', email: 'p@example.com', consent: true, service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 2, estimate_total: 1 });
     assert.equal(r.status, 200);
     assert.equal(r.body.estimate.total, 1800);
     await t.login('sa', SA.email, SA.password);

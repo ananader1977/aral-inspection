@@ -50,7 +50,7 @@ test('website lead becomes job + quotation; customer pays then books a slot at l
 test('preferred date on the website form must be at least 3 business days ahead', async () => {
   const t = await startTestApp();
   try {
-    const body = { name: 'Omar', mobile: '0507654321', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const body = { name: 'Omar', mobile: '0507654321', email: 'omar@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
     const soon = new Date(t.clock.now() + 4 * 3600e3 + 86400e3).toISOString().slice(0, 10);
     assert.equal((await t.call(null, 'POST', '/api/public/leads', { ...body, preferred_date: soon })).status, 400);
     const site = (await t.call(null, 'GET', '/api/public/site')).body;
