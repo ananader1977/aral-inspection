@@ -85,6 +85,7 @@ textarea{min-height:90px;resize:vertical}
 .err{background:#FDECEC;color:var(--crit);padding:10px 12px;border-radius:8px;margin:14px 0 0}
 .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0}
 .done{background:#fff;border:2px solid var(--copper);border-radius:12px;padding:28px;text-align:center}
+.done .btn{display:flex;justify-content:center;max-width:360px;margin:14px auto 0}
 .refno{font:800 1.6rem var(--display);color:var(--navy);letter-spacing:.06em;direction:ltr}
 /* services */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:28px}
