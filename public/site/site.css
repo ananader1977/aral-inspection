@@ -61,6 +61,7 @@ section{padding-block:76px}
 .panel.wide{grid-column:1/-1}
 legend{font:800 1.05rem var(--display);color:var(--navy);padding:0 6px;margin-inline-start:-6px}
 label{display:block;font-weight:600;font-size:.88rem;margin:14px 0 5px;color:#344054}
+label:has(+ :required)::after,.chk:has(:required) span::after{content:" *";color:#d32f2f;font-weight:700}
 input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #C9D2DE;border-radius:8px;background:#fff;color:var(--ink);min-height:46px}
 textarea{min-height:90px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
