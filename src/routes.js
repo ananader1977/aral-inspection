@@ -66,7 +66,7 @@ export function registerRoutes(app, ctx) {
   app.get('/api/public/site', (req, res) => {
     const s = ctx.settings();
     if (config.appEnv === 'test') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    const svc = db.prepare("SELECT code, name, name_ar, segment, is_addon, includes_reinspection, default_sla_hours FROM services WHERE active=1 AND (segment='owner' OR is_addon=1) ORDER BY sort").all();
+    const svc = db.prepare("SELECT code, name, name_ar, segment, is_addon, includes_reinspection, default_sla_hours FROM services WHERE active=1 AND (segment IN ('owner','any') OR is_addon=1) ORDER BY sort").all();
     const branch = db.prepare('SELECT address, phone FROM branches WHERE is_default=1 AND active=1').get();
     const lk = (list) => db.prepare('SELECT value FROM lookups WHERE list=? AND active=1 ORDER BY sort, value').all(list).map((r) => r.value);
     res.json({ env: config.appEnv, earliest_date: ctx.jobs.earliestBookable(),
