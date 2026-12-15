@@ -68,3 +68,14 @@ test('price is available before the enquiry is sent', async () => {
     assert.equal((await t.call(null, 'POST', '/api/public/estimate', { service_code: 'NOPE' })).body.estimate, null);
   } finally { await t.close?.(); }
 });
+
+test('a repeat submit within 10 minutes still returns the quotation link (same email only)', async () => {
+  const t = await startTestApp();
+  try {
+    const body = { name: 'Sara', mobile: '0501234567', email: 'sara@example.com', service_code: 'OWN-PPI', property_type: 'apartment', bedrooms: 1, consent: true };
+    const a = await t.call(null, 'POST', '/api/public/leads', body), b = await t.call(null, 'POST', '/api/public/leads', body);
+    assert.ok(a.body.quote_token);
+    assert.equal(b.body.quote_token, a.body.quote_token);
+    assert.equal((await t.call(null, 'POST', '/api/public/leads', { ...body, email: 'other@example.com' })).body.quote_token, null);
+  } finally { await t.close?.(); }
+});

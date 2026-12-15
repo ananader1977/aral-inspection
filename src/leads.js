@@ -52,8 +52,11 @@ export function createLeads(ctx) {
     let estimate = null;
     try { if (v.service_code) estimate = ctx.pricing.estimate({ service: v.service_code, propertyType: v.property_type, bedrooms: v.bedrooms, sqft: v.sqft, addons: JSON.parse(v.addons), urgent: !!v.urgent }); } catch { /* no price: the team quotes by hand */ }
     v.estimate_total = estimate && !estimate.quote_needed ? estimate.total : null;
-    const dup = db.prepare('SELECT id FROM leads WHERE mobile=? AND created_at>? ORDER BY id DESC').get(v.mobile, ctx.now() - 10 * 60 * 1000);
-    if (dup) return { id: dup.id, duplicate: true, estimate }; // double submit
+    const dup = db.prepare('SELECT id, email, job_id FROM leads WHERE mobile=? AND created_at>? ORDER BY id DESC').get(v.mobile, ctx.now() - 10 * 60 * 1000);
+    if (dup) { // double submit: hand back the same quotation link, but only to the same email
+      const q = dup.job_id && dup.email && dup.email === v.email ? db.prepare("SELECT public_token FROM quotations WHERE job_id=? AND status<>'draft' ORDER BY id DESC").get(dup.job_id) : null;
+      return { id: dup.id, duplicate: true, estimate, quote_token: q?.public_token || null };
+    }
     const keys = Object.keys(v);
     const id = Number(db.prepare(`INSERT INTO leads(${keys.join(',')},created_at,ip) VALUES(${keys.map(() => '?').join(',')},?,?)`).run(...keys.map((k) => v[k]), ctx.now(), ip).lastInsertRowid);
     ctx.admin.audit(null, 'leads', id, 'create', null, { source: v.source, service: v.service_code }, ip);
