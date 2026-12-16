@@ -1,3 +1,4 @@
+import { emailOn } from './config.js';
 import { HttpError } from './http.js';
 import { verifyPassword, hashPassword, validatePasswordStrength, newTotpSecret, verifyTotp, otpauthUri } from './auth.js';
 import { RESOURCES, resourceMeta } from './resources.js';
@@ -27,7 +28,7 @@ export function registerRoutes(app, ctx) {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/config', (req, res) => {
     const s = ctx.settings();
-    res.json({ company: s.company_name, short: s.company_short, tagline: s.tagline, lang: s.ui_default_lang, payments: config.paymentProvider, email: !!config.smtp.host, storage: config.drive.refreshToken ? 'drive' : 'disk', ai: !!config.ai?.apiKey, ai_provider: config.ai?.apiKey ? ctx.ai.label() : '', push: ctx.push.enabled(), env: config.appEnv, go_live_at: ctx.golive.status().go_live_at });
+    res.json({ company: s.company_name, short: s.company_short, tagline: s.tagline, lang: s.ui_default_lang, payments: config.paymentProvider, email: emailOn(config), storage: config.drive.refreshToken ? 'drive' : 'disk', ai: !!config.ai?.apiKey, ai_provider: config.ai?.apiKey ? ctx.ai.label() : '', push: ctx.push.enabled(), env: config.appEnv, go_live_at: ctx.golive.status().go_live_at });
   });
 
   app.post('/api/login', async (req, res) => {
@@ -214,7 +215,7 @@ export function registerRoutes(app, ctx) {
 
   // ---------- audit and messages ----------
   app.get('/api/app/audit', U, P('audit.view'), (req, res) => res.json({ rows: admin.listAudit(req.query) }));
-  app.get('/api/app/messages', U, P('messages.view'), (req, res) => res.json({ rows: admin.listMessages(), enabled: !!config.smtp.host }));
+  app.get('/api/app/messages', U, P('messages.view'), (req, res) => res.json({ rows: admin.listMessages(), enabled: emailOn(config) }));
   app.post('/api/app/messages/test', U, P('settings.edit'), async (req, res) => {
     const body = await req.json();
     const to = String(body.to || req.user.email).trim();

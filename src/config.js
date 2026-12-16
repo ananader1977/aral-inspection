@@ -42,6 +42,14 @@ export function loadConfig(env = process.env) {
       from: env.SMTP_FROM || '',
       rejectUnauthorized: env.SMTP_REJECT_UNAUTHORIZED !== 'false',
     },
+    // Microsoft 365 sending (Graph). When all four are set, email goes from MS365_SENDER instead of SMTP.
+    ms365: {
+      tenantId: (env.MS365_TENANT_ID || '').trim(),
+      clientId: (env.MS365_CLIENT_ID || '').trim(),
+      clientSecret: (env.MS365_CLIENT_SECRET || '').trim(),
+      sender: (env.MS365_SENDER || '').trim(),
+      fromName: (env.MS365_FROM_NAME || '').trim(),
+    },
     drive: {
       clientId: (env.GOOGLE_CLIENT_ID || '').trim(),
       clientSecret: (env.GOOGLE_CLIENT_SECRET || '').trim(),
@@ -94,6 +102,10 @@ export function resolveBaseUrl(env, port) {
   }
   return set || `http://localhost:${port}`;
 }
+
+// Microsoft 365 sending is on when all four MS365_* values are set; otherwise SMTP is used if SMTP_HOST is set.
+export const ms365On = (cfg) => !!(cfg.ms365?.tenantId && cfg.ms365.clientId && cfg.ms365.clientSecret && cfg.ms365.sender);
+export const emailOn = (cfg) => ms365On(cfg) || !!cfg.smtp?.host;
 
 export function validateConfig(cfg) {
   const problems = [];

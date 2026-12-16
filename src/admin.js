@@ -1,4 +1,5 @@
 // Phase 2 business logic: audit log, admin lists, users, company settings and versioned wording.
+import { emailOn } from './config.js';
 import { HttpError } from './http.js';
 import { RESOURCES } from './resources.js';
 import { SETTING_DEFAULTS, tx } from './db.js';
@@ -229,7 +230,7 @@ export function createAdmin(ctx) {
       { key: 'backup', label: 'Database backed up in the last 2 days (Settings → Backups)', done: (() => { try { return Date.now() - (JSON.parse(db.prepare("SELECT value FROM settings WHERE key='_last_backup'").get()?.value || '{}').at || 0) < 2 * 86400000; } catch { return false; } })(), href: 'settings/backups' },
       { key: 'inspectors', label: 'At least one inspector with a valid licence', done: cnt("SELECT COUNT(*) n FROM inspectors WHERE active=1 AND (licence_expiry IS NULL OR licence_expiry>=date('now'))") > 0, href: 'settings/list/inspectors' },
       { key: 'reviewer', label: 'A Technical Manager user to approve reports', done: cnt("SELECT COUNT(*) n FROM users WHERE role='reviewer' AND active=1") > 0, href: 'settings/users' },
-      { key: 'email', label: 'Gmail connected (SMTP app password on the server)', done: !!ctx.config.smtp.host, href: 'settings/messages' },
+      { key: 'email', label: 'Email connected (Microsoft 365 or SMTP on the server)', done: emailOn(ctx.config), href: 'settings/messages' },
     ];
   }
 
