@@ -52,6 +52,8 @@
 "Add attachment": "إضافة مرفق",
 "Add photo": "إضافة صورة",
 "Add the Google Drive keys to keep copies off the server": "أضف مفاتيح Google Drive لحفظ النسخ خارج الخادم",
+"Google Drive failed": "تعذّر الحفظ في Google Drive",
+"The last copy is on the server disk only. Make a new Google sign-in (GOOGLE_REFRESH_TOKEN).": "آخر نسخة محفوظة على قرص الخادم فقط. أنشئ تسجيل دخول جديدًا لـ Google (GOOGLE_REFRESH_TOKEN).",
 "Add this link as an internet calendar in Outlook, Google Calendar or your phone. It updates automatically. Keep it private.": "أضف هذا الرابط كتقويم إنترنت في Outlook أو تقويم Google أو هاتفك. يتم تحديثه تلقائيًا. احتفظ به خاصًا.",
 "Add user": "إضافة مستخدم",
 "Add-on": "خدمة إضافية",

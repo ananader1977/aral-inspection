@@ -67,3 +67,22 @@ test('HTTPS sites tell browsers to always use HTTPS', async () => {
   const t2 = await startTestApp();
   try { assert.equal((await t2.call(null, 'GET', '/api/health')).headers.get('strict-transport-security'), null); } finally { await t2.close(); }
 });
+
+test('when the Google Drive sign-in has expired the nightly backup is kept on the server disk and the error is shown', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aral-bk-test-'));
+  const t = await startTestApp({ dbPath: path.join(dir, 'app.db'), uploadDir: path.join(dir, 'up'), backup: { key: '', keep: 5 } });
+  const real = globalThis.fetch;
+  try {
+    const { createStorage } = await import('../src/storage.js');
+    t.ctx.storage = createStorage({ ...t.ctx, config: { ...t.ctx.config, drive: { clientId: 'x', clientSecret: 'y', refreshToken: 'expired' } }, now: t.ctx.now });
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: 'invalid_grant', error_description: 'Bad Request' }), { status: 400 });
+    const r = await t.ctx.backup.tick();
+    assert.equal(r.storage, 'disk');
+    assert.match(r.driveError, /invalid_grant: Bad Request.*GOOGLE_REFRESH_TOKEN/);
+    assert.equal(t.ctx.storage.get(r.fileId).storage, 'disk');
+    assert.ok(t.ctx.storage.get(r.fileId).local_path);
+    // the day's copy exists, so the hourly tick does not retry (and log) every hour
+    assert.equal(await t.ctx.backup.tick(), null);
+    assert.match(t.ctx.backup.status().last.driveError, /invalid_grant/);
+  } finally { globalThis.fetch = real; await t.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

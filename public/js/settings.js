@@ -297,7 +297,7 @@ async function backups(el) {
     h('p', { class: 'small muted' }, t('The whole database (jobs, clients, reports, invoices, users and settings) is copied every night after 02:00 Dubai time. Photos and PDFs are files in Google Drive or on the server and are not part of this copy.')),
     h('div', { class: 'kpis' },
       h('div', { class: `kpi ${last ? '' : 'cu'}` }, h('b', {}, last ? fmtStamp(last.at) : t('Never')), h('span', {}, t('Last backup'))),
-      h('div', { class: 'kpi' }, h('b', {}, d.storage === 'drive' ? 'Google Drive' : t('Server disk')), h('span', {}, d.storage === 'drive' ? t('Folder "ARAL Backups"') : t('Add the Google Drive keys to keep copies off the server'))),
+      h('div', { class: `kpi ${last?.driveError ? 'cu' : ''}` }, h('b', {}, d.storage === 'drive' ? (last?.driveError ? t('Google Drive failed') : 'Google Drive') : t('Server disk')), h('span', {}, last?.driveError ? t('The last copy is on the server disk only. Make a new Google sign-in (GOOGLE_REFRESH_TOKEN).') : d.storage === 'drive' ? t('Folder "ARAL Backups"') : t('Add the Google Drive keys to keep copies off the server'))),
       h('div', { class: `kpi ${d.encrypted ? '' : 'cu'}` }, h('b', {}, d.encrypted ? t('Encrypted') : t('Not encrypted')), h('span', {}, d.encrypted ? t('Keep BACKUP_KEY safe: it is needed to restore') : t('Set BACKUP_KEY on Render to encrypt the copies'))),
       h('div', { class: 'kpi' }, h('b', {}, String(d.keep)), h('span', {}, t('Copies kept')))),
     d.rows.length ? h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['File', 'Made', 'Size', ''].map((x) => h('th', {}, t(x))))),

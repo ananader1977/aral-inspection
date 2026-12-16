@@ -24,7 +24,11 @@ export function createStorage(ctx) {
     if (token && token.exp > Date.now() + 60000) return token.value;
     const res = await fetch(TOKEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: d.clientId, client_secret: d.clientSecret, refresh_token: d.refreshToken, grant_type: 'refresh_token' }) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) throw new HttpError(502, `Google Drive sign-in failed: ${data.error_description || data.error || res.status}`);
+    if (!res.ok || !data.access_token) {
+      // invalid_grant means the saved sign-in (GOOGLE_REFRESH_TOKEN) has expired or was revoked; Google's own text is often just "Bad Request"
+      const hint = data.error === 'invalid_grant' ? ' The Google sign-in has expired or was revoked: make a new GOOGLE_REFRESH_TOKEN (README, "Google Drive sign-in").' : '';
+      throw new HttpError(502, `Google Drive sign-in failed: ${[data.error, data.error_description].filter(Boolean).join(': ') || res.status}.${hint}`);
+    }
     token = { value: data.access_token, exp: Date.now() + (data.expires_in || 3600) * 1000 };
     return token.value;
   }
@@ -69,10 +73,10 @@ export function createStorage(ctx) {
     kind: driveOn ? 'drive' : 'disk',
     baseDir,
     /** Saves bytes and returns the new files.id. purpose: photo, video, thermal, thumb, pdf_quote, pdf_report, signature, proof, logo… */
-    async save({ name, mime, buf, jobId = null, purpose = 'attachment', userId = null }) {
+    async save({ name, mime, buf, jobId = null, purpose = 'attachment', userId = null, diskOnly = false }) {
       const sha = crypto.createHash('sha256').update(buf).digest('hex');
       let rec = null;
-      if (driveOn && (purpose === 'backup' || d.forFiles)) try {
+      if (driveOn && !diskOnly && (purpose === 'backup' || d.forFiles)) try {
         let parent = null;
         if (jobId) { const f = await jobFolders(jobId); parent = f && (f[SUB[purpose] || (purpose.startsWith('pdf') ? 'pdf' : 'root')] || f.root); }
         else if (purpose === 'backup' || purpose === 'company_doc') {

@@ -58,7 +58,18 @@ The **report PDF** follows the approved sample structure: cover with photo and v
 
 **Excel exports:** jobs, SLA by client, quotations, invoices (with a VAT summary sheet), payments, aging, commissions, equipment calibration, clients, leads, plus every settings list.
 
-**Photos and videos** go to Google Drive (`ARAL Jobs / JOB-… – building unit / photos | videos | pdf`) when `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` are set; otherwise to the server disk.
+**Nightly database backups** go to the Google Drive folder "ARAL Backups" when `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` are set; otherwise, or when Drive refuses, to the server disk (Settings > Backups shows which). Photos, videos and PDFs stay on the server disk unless `DRIVE_FOR_FILES=true`.
+
+### Google Drive sign-in
+
+The app signs in to Drive with a saved Google sign-in (`GOOGLE_REFRESH_TOKEN`, scope `drive.file`). Google throws that sign-in away after **7 days** while the Google Cloud project's OAuth app is in *Testing*, and then every backup fails with `invalid_grant`. To make it last:
+
+1. Google Cloud Console, the project that owns `GOOGLE_CLIENT_ID` → **Google Auth Platform → Audience** (older consoles: *OAuth consent screen*) → **Publish app** → *In production*. `drive.file` is not a sensitive scope, so no Google review is needed.
+2. Make a new refresh token for the same client: [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) → gear icon → *Use your own OAuth credentials* (enter the client ID and secret; the client needs `https://developers.google.com/oauthplayground` as an authorised redirect URI) → scope `https://www.googleapis.com/auth/drive.file` → *Authorize APIs* with the Google account that owns "ARAL Backups" → *Exchange authorization code for tokens* → copy the refresh token.
+3. Render → aral-inspection → Environment → replace `GOOGLE_REFRESH_TOKEN` → Save (the service restarts).
+4. About a minute later the logs show `[backup] aral-db-… saved to drive`, and the copy appears in "ARAL Backups" and in Settings > Backups.
+
+A token can also stop working if the Google account's access for the app is removed (myaccount.google.com → Security → Third-party apps) or the client secret is reset; the fix is the same, from step 2.
 
 ## Quick start (your computer)
 

@@ -26,7 +26,7 @@ if (!config.require2fa) console.warn('[warn] REQUIRE_2FA=false: two-step sign-in
 const tick = async () => {
   await ctx.finance.tick().then((r) => { if (r.expired || r.reminded) console.log(`[tick] quotes expired: ${r.expired}, reminders sent: ${r.reminded}`); }).catch((e) => console.error('[tick]', e.message));
   await ctx.reconcilePayments?.().then((r) => { if (r.settled) console.log(`[payments] settled ${r.settled} card payment(s) the payer did not return from`); }).catch((e) => console.error('[payments]', e.message));
-  await ctx.backup.tick().then((r) => { if (r) console.log(`[backup] ${r.name} saved to ${r.storage} (${Math.round(r.size / 1024)} KB${r.encrypted ? ', encrypted' : ''})`); }).catch((e) => console.error('[backup] failed:', e.message));
+  await ctx.backup.tick().then((r) => { if (r) console.log(`[backup] ${r.name} saved to ${r.storage} (${Math.round(r.size / 1024)} KB${r.encrypted ? ', encrypted' : ''})${r.driveError ? ' - Google Drive failed: ' + r.driveError : ''}`); }).catch((e) => console.error('[backup] failed:', e.message));
 };
 setTimeout(tick, 30000).unref();
 setInterval(tick, 60 * 60 * 1000).unref();
