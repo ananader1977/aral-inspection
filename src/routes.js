@@ -221,7 +221,7 @@ export function registerRoutes(app, ctx) {
     const to = String(body.to || req.user.email).trim();
     if (!isEmail(to)) throw new HttpError(400, 'Enter a valid email address.');
     const s = ctx.settings();
-    const r = await ctx.mailer.send({ to, subject: `${s.company_short}: test email`, text: `This is a test email from the ${s.company_name} app.\n\nIf you can read this, Gmail sending works.`, template: 'test' });
+    const r = await ctx.mailer.send({ to, subject: `${s.company_short}: test email`, text: `This is a test email from the ${s.company_name} app.\n\nIf you can read this, email sending works.`, template: 'test' });
     res.json(r);
   });
 

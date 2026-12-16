@@ -83,10 +83,11 @@ class Conn {
       this.flush();
     });
   }
-  async cmd(line, expect) {
+  // `label` names the step in an error instead of the sent line, so a user name or password never lands in an error message.
+  async cmd(line, expect, label) {
     if (line !== null) this.socket.write(`${line}\r\n`);
     const r = await this.read();
-    if (expect && !expect.includes(r.code)) throw new Error(`SMTP error after "${String(line).split(' ')[0]}": ${r.lines.join(' | ')}`);
+    if (expect && !expect.includes(r.code)) throw new Error(`SMTP error after "${label || String(line).split(' ')[0]}": ${r.lines.join(' | ')}`);
     return r;
   }
 }
@@ -116,11 +117,11 @@ export async function sendMail(opts) {
     if (user) {
       const mechs = ehlo.lines.join(' ').toUpperCase();
       if (mechs.includes('PLAIN') || !mechs.includes('LOGIN')) {
-        await conn.cmd(`AUTH PLAIN ${b64(`\0${user}\0${pass}`)}`, [235]);
+        await conn.cmd(`AUTH PLAIN ${b64(`\0${user}\0${pass}`)}`, [235], 'sign-in');
       } else {
         await conn.cmd('AUTH LOGIN', [334]);
-        await conn.cmd(b64(user), [334]);
-        await conn.cmd(b64(pass), [235]);
+        await conn.cmd(b64(user), [334], 'sign-in user name');
+        await conn.cmd(b64(pass), [235], 'sign-in password');
       }
     }
     await conn.cmd(`MAIL FROM:<${addrOnly(from)}>`, [250]);
