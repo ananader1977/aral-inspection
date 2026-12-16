@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { HttpError } from './http.js';
 import { tx } from './db.js';
-import { clampStr } from './util.js';
+import { clampStr, greetName, escHtml } from './util.js';
 import { dateKey, parseDateKey, round2, money, DAY } from './time.js';
 import { layout, rows } from './emails.js';
 
@@ -157,7 +157,7 @@ export function createFinance(ctx) {
     const s = S();
     if (c.email) {
       const pdf = ctx.docs.receiptPdf(pid);
-      await ctx.mailer.send({ to: c.email, template: 'receipt', subject: `Payment received – ${inv.number}`, text: `Dear ${c.name},\n\nWe received AED ${money(amt)} against invoice ${inv.number}. Your receipt is attached.\n\n${s.company_name}`, html: layout(s, 'Payment received', `<p>Dear ${c.name},</p><p>Thank you. Your receipt is attached.</p>${rows([['Invoice', inv.number], ['Amount', `AED ${money(amt)}`]])}`), attachments: [{ filename: `Receipt-${inv.number}.pdf`, contentType: 'application/pdf', content: pdf }] });
+      await ctx.mailer.send({ to: c.email, template: 'receipt', subject: `Payment received – ${inv.number}`, text: `Dear ${greetName(c.name)},\n\nWe received AED ${money(amt)} against invoice ${inv.number}. Your receipt is attached.\n\n${s.company_name}`, html: layout(s, 'Payment received', `<p>Dear ${escHtml(greetName(c.name))},</p><p>Thank you. Your receipt is attached.</p>${rows([['Invoice', inv.number], ['Amount', `AED ${money(amt)}`]])}`), attachments: [{ filename: `Receipt-${inv.number}.pdf`, contentType: 'application/pdf', content: pdf }] });
     }
     return pid;
   }
@@ -174,8 +174,8 @@ export function createFinance(ctx) {
     await ctx.mailer.send({
       to: c.email, template: 'invoice', jobId: db.prepare('SELECT job_id FROM invoice_lines WHERE invoice_id=? AND job_id IS NOT NULL LIMIT 1').get(invId)?.job_id,
       subject: `${label} ${inv.number} – ${s.company_name}`,
-      text: `Dear ${c.name},\n\nPlease find ${label.toLowerCase()} ${inv.number} attached (AED ${money(inv.total)}).${bal > 0 ? `\nBalance due: AED ${money(bal)} by ${inv.due_date.split('-').reverse().join('/')}. Pay online: ${invoiceUrl(inv)}` : '\nThis invoice is fully paid. Thank you.'}\n\n${s.company_name}`,
-      html: layout(s, `${label} ${inv.number}`, `<p>Dear ${c.name},</p><p>Please find the ${label.toLowerCase()} attached.</p>${rows([['Total', `AED ${money(inv.total)}`], ['Balance due', bal > 0 ? `AED ${money(bal)}` : 'Paid in full'], ['Due date', bal > 0 ? inv.due_date.split('-').reverse().join('/') : '']])}`, bal > 0 ? { url: invoiceUrl(inv), label: 'Pay online' } : null),
+      text: `Dear ${greetName(c.name)},\n\nPlease find ${label.toLowerCase()} ${inv.number} attached (AED ${money(inv.total)}).${bal > 0 ? `\nBalance due: AED ${money(bal)} by ${inv.due_date.split('-').reverse().join('/')}. Pay online: ${invoiceUrl(inv)}` : '\nThis invoice is fully paid. Thank you.'}\n\n${s.company_name}`,
+      html: layout(s, `${label} ${inv.number}`, `<p>Dear ${escHtml(greetName(c.name))},</p><p>Please find the ${label.toLowerCase()} attached.</p>${rows([['Total', `AED ${money(inv.total)}`], ['Balance due', bal > 0 ? `AED ${money(bal)}` : 'Paid in full'], ['Due date', bal > 0 ? inv.due_date.split('-').reverse().join('/') : '']])}`, bal > 0 ? { url: invoiceUrl(inv), label: 'Pay online' } : null),
       attachments: [{ filename: `${inv.number}.pdf`, contentType: 'application/pdf', content: pdf }],
     });
   }

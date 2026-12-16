@@ -19,3 +19,9 @@ export function whatsappNumber(mobile) {
 }
 
 export const clampStr = (s, max) => String(s ?? '').trim().slice(0, max);
+
+/** Name for "Dear …": "anas nader" typed in lower case becomes "Anas Nader"; names with any capital are left as typed. */
+export const greetName = (name) => {
+  const n = String(name || '').trim();
+  return /[A-Z]/.test(n) ? n : n.replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+};

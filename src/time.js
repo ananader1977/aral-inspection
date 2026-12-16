@@ -60,3 +60,9 @@ export const yymm = (ts) => {
 export const yearOf = (ts) => parts(ts).year;
 export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 export const money = (n) => round2(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "2026-12-30" -> "30 Dec 2026": the one date style used in client emails and PDFs. */
+export const fmtDay = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? `${Number(m[3])} ${MO[Number(m[2]) - 1]} ${m[1]}` : '';
+};

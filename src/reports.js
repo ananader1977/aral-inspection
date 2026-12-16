@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { HttpError } from './http.js';
 import { tx } from './db.js';
-import { clampStr } from './util.js';
+import { clampStr, greetName, escHtml } from './util.js';
 import { dateKey, fmtStamp, HOUR, DAY, money } from './time.js';
 import { layout, rows } from './emails.js';
 import { GROUPS } from './seed.js';
@@ -463,8 +463,8 @@ export function createReports(ctx) {
       const c = countFindings(r.id);
       await ctx.mailer.send({
         to: j.client_email, jobId, template: 'report_issued', subject: `Your inspection report ${number} – ${[j.building, j.unit_no].filter(Boolean).join(' ')}`,
-        text: `Dear ${j.client_name},\n\nYour inspection report ${number} is attached. You can also open it online, with the videos, here: ${link}\n\nCritical: ${c.critical} · Needs attention: ${c.attention}\n\nPlease call us if you have any questions.\n\n${s.company_name}`,
-        html: layout(s, `Your report ${number} is ready`, `<p>Dear ${j.client_name},</p><p>Your inspection report is attached. You can also open it online, including the videos.</p>${rows([['Property', [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')], ['Critical findings', String(c.critical)], ['Needs attention', String(c.attention)]])}<p>Please call us if you have any questions. We are happy to walk you through the findings.</p>`, { url: link, label: 'Open the online report' }),
+        text: `Dear ${greetName(j.client_name)},\n\nYour inspection report ${number} is attached. You can also open it online, with the videos, here: ${link}\n\nCritical: ${c.critical} · Needs attention: ${c.attention}\n\nPlease call us if you have any questions.\n\n${s.company_name}`,
+        html: layout(s, `Your report ${number} is ready`, `<p>Dear ${escHtml(greetName(j.client_name))},</p><p>Your inspection report is attached. You can also open it online, including the videos.</p>${rows([['Property', [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')], ['Critical findings', String(c.critical)], ['Needs attention', String(c.attention)]])}<p>Please call us if you have any questions. We are happy to walk you through the findings.</p>`, { url: link, label: 'Open the online report' }),
         attachments: [{ filename: `${number}.pdf`, contentType: 'application/pdf', content: pdf.buf }, ...(await emailAttachments(r.id))],
       });
     }

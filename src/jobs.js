@@ -2,8 +2,8 @@
 import crypto from 'node:crypto';
 import { HttpError } from './http.js';
 import { tx, formatNumber } from './db.js';
-import { cleanMobile, isEmail, clampStr } from './util.js';
-import { parseDateKey, dateKey, dubaiMidnight, parts, round2, money, fmtRange, HOUR, DAY, yearOf } from './time.js';
+import { cleanMobile, isEmail, clampStr, greetName, escHtml } from './util.js';
+import { parseDateKey, dateKey, dubaiMidnight, parts, round2, money, fmtRange, fmtDay, HOUR, DAY, yearOf } from './time.js';
 import { layout, rows, plainRows } from './emails.js';
 import { buildIcs } from './ics.js';
 
@@ -318,8 +318,8 @@ export function createJobs(ctx) {
     if (j.client_email) await ctx.mailer.send({
       to: j.client_email, jobId: j.id, template: 'quotation',
       subject: `Your inspection quotation ${quoteNo(q)} – ${s.company_name}`,
-      text: `Dear ${j.client_name},\n\nThank you for your enquiry. Please find our quotation ${quoteNo(q)} attached (AED ${money(q.total)}).\n\nReview and accept it here: ${url}\n\nOnce you accept, you will sign the service agreement online and we will book your inspection.\n\n${s.company_name}`,
-      html: layout(s, `Quotation ${quoteNo(q)}`, `<p>Dear ${j.client_name},</p><p>Thank you for your enquiry. Please find our quotation attached.</p>${rows([['Service', j.service_name], ['Property', [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')], ['Total', `AED ${money(q.total)}`], ['Valid until', q.valid_until.split('-').reverse().join('/')]])}<p>Once you accept, you sign the service agreement online and we book your inspection.</p>`, { url, label: 'Review and accept' }),
+      text: `Dear ${greetName(j.client_name)},\n\nThank you for your enquiry. Please find our quotation ${quoteNo(q)} attached (AED ${money(q.total)}, valid until ${fmtDay(q.valid_until)}).\n\nReview and accept it here: ${url}\n\nNext steps: accept the quotation, sign the service agreement online, then pay (${q.payment_terms || 'in advance'}) by card on the same page or by bank transfer. We book your inspection once payment is received.\n\nKind regards,\n${s.company_name}`,
+      html: layout(s, `Quotation ${quoteNo(q)}`, `<p>Dear ${escHtml(greetName(j.client_name))},</p><p>Thank you for your enquiry. Please find our quotation attached.</p>${rows([['Service', j.service_name], ['Property', [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')], ['Total', `AED ${money(q.total)}`], ['Payment', q.payment_terms], ['Valid until', fmtDay(q.valid_until)]])}<p>Next steps: accept the quotation, sign the service agreement online, then pay by card on the same page or by bank transfer. We book your inspection once payment is received.</p>`, { url, label: 'Review and accept' }),
       attachments: [{ filename: `Quotation-${quoteNo(q)}.pdf`, contentType: 'application/pdf', content: pdf }],
     });
     return url;
@@ -401,7 +401,7 @@ export function createJobs(ctx) {
       const fid = await ctx.storage.save({ name: `Agreement-${q.number}.pdf`, mime: 'application/pdf', buf: pdf, jobId: q.job_id, purpose: 'pdf_agreement' });
       db.prepare('UPDATE agreements SET pdf_file_id=? WHERE id=?').run(fid, ag.id);
       const s = S();
-      if (j.client_email) await ctx.mailer.send({ to: j.client_email, jobId: j.id, template: 'agreement', subject: `Signed service agreement – ${quoteNo(q)}`, text: `Dear ${j.client_name},\n\nThank you. Your signed service agreement is attached.${j.client_kind === 'company' ? ' We will contact you to book the inspection.' : ` You can pay online here: ${quoteUrl(q)}`}\n\n${s.company_name}`, html: layout(s, 'Agreement signed', `<p>Dear ${j.client_name},</p><p>Thank you. Your signed service agreement is attached.</p>`, j.client_kind === 'company' ? null : { url: quoteUrl(q), label: 'Pay online' }), attachments: [{ filename: `Agreement-${q.number}.pdf`, contentType: 'application/pdf', content: pdf }] });
+      if (j.client_email) await ctx.mailer.send({ to: j.client_email, jobId: j.id, template: 'agreement', subject: `Signed service agreement – ${quoteNo(q)}`, text: `Dear ${greetName(j.client_name)},\n\nThank you. Your signed service agreement is attached.${j.client_kind === 'company' ? ' We will contact you to book the inspection.' : ` The last step is payment (AED ${money(q.total)}). You can pay by card here: ${quoteUrl(q)}`}\n\nKind regards,\n${s.company_name}`, html: layout(s, 'Agreement signed', `<p>Dear ${escHtml(greetName(j.client_name))},</p><p>Thank you. Your signed service agreement is attached.${j.client_kind === 'company' ? ' We will contact you to book the inspection.' : ` The last step is payment of AED ${money(q.total)}, by card using the button below.`}</p>`, j.client_kind === 'company' ? null : { url: quoteUrl(q), label: 'Pay online' }), attachments: [{ filename: `Agreement-${q.number}.pdf`, contentType: 'application/pdf', content: pdf }] });
     } catch (e) { console.error('[agreement pdf]', e.message); }
     return publicQuote(tok);
   }
@@ -419,8 +419,8 @@ export function createJobs(ctx) {
     await ctx.mailer.send({
       to: j.client_email, jobId: j.id, template: signed ? 'payment_link' : 'agreement_link',
       subject: signed ? `Pay for your inspection – ${quoteNo(q)}` : `Please sign your service agreement – ${quoteNo(q)}`,
-      text: `Dear ${j.client_name},\n\n${signed ? 'Thank you for signing. You can pay online here' : 'Thank you for accepting our quotation. Please sign the service agreement online here'}: ${url}\n\n${j.client_kind === 'company' || signed ? '' : 'After signing you can pay by card on the same page. '}We will then book your inspection.\n\n${s.company_name}`,
-      html: layout(s, signed ? 'Pay for your inspection' : 'Sign your service agreement', `<p>Dear ${j.client_name},</p><p>${signed ? 'Thank you for signing. You can pay online using the button below.' : 'Thank you for accepting our quotation. The next step is to sign the service agreement online. It takes a minute.'}</p>${rows([['Quotation', quoteNo(q)], ['Total', `AED ${money(q.total)}`]])}`, { url, label: signed ? 'Pay online' : 'Sign the agreement' }),
+      text: `Dear ${greetName(j.client_name)},\n\n${signed ? 'Thank you for signing. You can pay online here' : 'Thank you for accepting our quotation. Please sign the service agreement online here'}: ${url}\n\n${j.client_kind === 'company' || signed ? '' : 'After signing you can pay by card on the same page. '}We will then book your inspection.\n\nKind regards,\n${s.company_name}`,
+      html: layout(s, signed ? 'Pay for your inspection' : 'Sign your service agreement', `<p>Dear ${escHtml(greetName(j.client_name))},</p><p>${signed ? 'Thank you for signing. You can pay online using the button below.' : 'Thank you for accepting our quotation. The next step is to sign the service agreement online. It takes a minute.'}</p>${rows([['Quotation', quoteNo(q)], ['Total', `AED ${money(q.total)}`]])}`, { url, label: signed ? 'Pay online' : 'Sign the agreement' }),
     });
     db.prepare('UPDATE agreements SET sent_at=? WHERE id=?').run(ctx.now(), ag.id);
     if (user) event(user, j.id, signed ? 'Payment link emailed to the client' : 'Signing link emailed to the client');
@@ -465,7 +465,7 @@ export function createJobs(ctx) {
     const s = S();
     if (j.client_email) {
       const pdf = ctx.docs.receiptPdf(pid);
-      await ctx.mailer.send({ to: j.client_email, jobId: j.id, template: 'receipt', subject: `Payment received – ${quoteNo(q)}`, text: `Dear ${j.client_name},\n\nWe received AED ${money(amt)}. Your receipt is attached. We will contact you to confirm the inspection date.\n\n${s.company_name}`, html: layout(s, 'Payment received', `<p>Dear ${j.client_name},</p><p>We received your payment. Your receipt is attached, and we will contact you to confirm the inspection date.</p>${rows([['Amount', `AED ${money(amt)}`], ['Quotation', quoteNo(q)]])}`), attachments: [{ filename: `Receipt-${quoteNo(q)}.pdf`, contentType: 'application/pdf', content: pdf }] });
+      await ctx.mailer.send({ to: j.client_email, jobId: j.id, template: 'receipt', subject: `Payment received – ${quoteNo(q)}`, text: `Dear ${greetName(j.client_name)},\n\nThank you. We received your payment of AED ${money(amt)}, and your receipt is attached.\n\nYou can now choose your inspection date and time online: ${quoteUrl(q)}\nIf none of the times suit you, reply to this email and we will call you within one working day to arrange one.\n\nKind regards,\n${s.company_name}`, html: layout(s, 'Payment received', `<p>Dear ${escHtml(greetName(j.client_name))},</p><p>Thank you. We received your payment, and your receipt is attached.</p>${rows([['Amount', `AED ${money(amt)}`], ['Quotation', quoteNo(q)]])}<p>You can now choose your inspection date and time online. If none of the times suit you, reply to this email and we will call you within one working day to arrange one.</p>`, { url: quoteUrl(q), label: 'Choose a date' }), attachments: [{ filename: `Receipt-${quoteNo(q)}.pdf`, contentType: 'application/pdf', content: pdf }] });
     }
     await notifyOffice(`Payment received: AED ${money(amt)}`, `${j.number} · ${j.client_name} · ${method}`);
     return pid;
@@ -474,7 +474,7 @@ export function createJobs(ctx) {
   async function notifyOffice(subject, text, { url = '/app/#jobs', perm = 'jobs.manage' } = {}) {
     const s = S();
     ctx.push.later(() => ctx.push.toPermission(perm, { title: subject, body: String(text || '').split('\n')[0], url, tag: 'office' }));
-    if (s.email && isEmail(s.email)) await ctx.mailer.send({ to: s.email, subject: `[A R A L] ${subject}`, text, template: 'office' });
+    if (s.email && isEmail(s.email)) await ctx.mailer.send({ to: s.email, subject: `[${s.company_short || 'ARAL'}] ${subject}${(() => { const ref = /^(JOB-\S+)/.exec(String(text || ''))?.[1]; return ref && !subject.includes(ref) ? ` – ${ref}` : ''; })()}`, text, template: 'office' });
   }
 
   // ---------- scheduling ----------
@@ -594,8 +594,8 @@ export function createJobs(ctx) {
     const where = [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ');
     const ics = { filename: `${j.number}.ics`, contentType: 'text/calendar; charset=utf-8; method=PUBLISH', content: Buffer.from(icsFor(j, s)) };
     if (j.client_email) await ctx.mailer.send({ to: j.client_email, jobId, template: 'inspection_confirmation', subject: `${resched ? 'New date for' : 'Confirmed:'} your inspection – ${when}`,
-      text: `Dear ${j.client_name},\n\nYour inspection is ${resched ? 'now' : ''} booked for ${when} at ${where}. Inspector: ${j.inspector_name}.\n\nPlease note that the appointment is subject to change; if we need to move it we will contact you first.\n\nPlease make sure AC and DEWA are connected and activated and our team should have full access to the property by the landlord without any restriction.\n\n${s.company_name}`,
-      html: layout(s, resched ? 'Your inspection has a new date' : 'Your inspection is booked', `<p>Dear ${j.client_name},</p>${rows([['When', when], ['Where', where], ['Inspector', j.inspector_name], ['Job', j.number]])}<p><b>Before we come:</b> please make sure the air conditioning and DEWA are connected and we can get access to the property.</p>`), attachments: [ics] });
+      text: `Dear ${greetName(j.client_name)},\n\nYour inspection is ${resched ? 'now booked' : 'booked'} for ${when} at ${where}. Your inspector is ${j.inspector_name}.\n\nBefore we arrive, please make sure the air conditioning and DEWA (electricity and water) are connected and switched on, and that our team has full access to the property, with the landlord's permission where needed.\n\nPlease note that the appointment is subject to change. If we need to move it, we will contact you first. To reschedule, please reply to this email or call us at least 24 hours before the visit.\n\nKind regards,\n${s.company_name}`,
+      html: layout(s, resched ? 'Your inspection has a new date' : 'Your inspection is booked', `<p>Dear ${escHtml(greetName(j.client_name))},</p>${rows([['When', when], ['Where', where], ['Inspector', j.inspector_name], ['Job', j.number]])}<p><b>Before we arrive:</b> please make sure the air conditioning and DEWA (electricity and water) are connected and switched on, and that our team has full access to the property, with the landlord's permission where needed.</p><p>To reschedule, please reply to this email or call us at least 24 hours before the visit.</p>`), attachments: [ics] });
     ctx.push.later(() => ctx.push.toInspector(j.inspector_id, { title: `${resched ? 'Rescheduled' : 'New job'}: ${j.number}`, body: `${when} · ${where}`, url: `/app/#inspect/${j.id}`, tag: j.number }));
     const ins = db.prepare('SELECT email FROM inspectors WHERE id=?').get(j.inspector_id);
     if (ins?.email) await ctx.mailer.send({ to: ins.email, jobId, template: 'inspector_assignment', subject: `${resched ? 'Rescheduled' : 'New job'}: ${j.number} – ${when}`, text: plainRows([['Job', j.number], ['Service', j.service_name], ['When', when], ['Where', where], ['Client', j.client_name], ['Mobile', j.client_mobile], ['Access', j.access_notes]]) + `\n\nOpen the inspection app: ${ctx.config.baseUrl}/app/#inspect/${j.id}`, attachments: [ics] });

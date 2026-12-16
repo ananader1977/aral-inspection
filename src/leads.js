@@ -1,7 +1,7 @@
 // Leads: website enquiries and enquiries typed in by the Admin (Workflow 1).
 import { HttpError } from './http.js';
 import { cleanMobile, isEmail, clampStr } from './util.js';
-import { parseDateKey, fmtStamp } from './time.js';
+import { parseDateKey, fmtStamp, money } from './time.js';
 import { RESIDENTIAL_TYPES, COMMERCIAL_TYPES } from './pricing.js';
 
 export const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'onboarding', 'converted', 'lost'];
@@ -71,7 +71,7 @@ export function createLeads(ctx) {
       v.property_type && `Property: ${v.property_type}${v.bedrooms != null ? `, ${v.bedrooms} bedroom(s)` : ''}${v.sqft ? `, ${v.sqft} sq ft` : ''}`,
       (v.community || v.building) && `Location: ${[v.building, v.community].filter(Boolean).join(', ')}`,
       v.preferred_date && `Preferred date: ${v.preferred_date.split('-').reverse().join('/')}`,
-      v.estimate_total != null && `Estimate shown: AED ${v.estimate_total.toLocaleString('en-US')}`,
+      v.estimate_total != null && `Estimate shown: AED ${money(v.estimate_total)}`,
       v.referral_code && `Referral code: ${v.referral_code}`, v.message && `Message: ${v.message}`,
     ].filter(Boolean);
     const office = s.email;

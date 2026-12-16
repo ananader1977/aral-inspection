@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FlowDoc, loadImage, fit, PAGE_W, PAGE_H } from './pdf.js';
 import { qrMatrix } from './qr.js';
-import { money, round2, fmtStamp, fmtDate } from './time.js';
+import { money, round2, fmtStamp, fmtDate, fmtDay } from './time.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const readImg = (rel) => { try { return loadImage(fs.readFileSync(path.join(here, '..', 'public', rel))); } catch { return null; } };
@@ -13,7 +13,7 @@ const LOGO = readImg('logo.jpg');
 const C = { navy: '#0A1F4A', blue: '#0B4F8C', sky: '#2283C8', copper: '#8C5A36', tint: '#F4ECE4', red: '#C62828', text: '#16213A', muted: '#5B6782', line: '#DDE3EC', zebra: '#F5F7FA', redTint: '#FBEAEA', blueTint: '#E8F1FA', greyTint: '#EEF0F4' };
 const SEV = { critical: { label: 'Critical', color: C.red }, attention: { label: 'Needs attention', color: C.blue }, info: { label: 'For information', color: C.text } };
 const REINSPECT = { fixed: 'Fixed', not_fixed: 'Not fixed', partly_fixed: 'Partly fixed' };
-const dmy = (d) => (d ? String(d).split('-').reverse().join('/') : '');
+const dmy = (d) => fmtDay(d);
 const addr = (j) => [j.building, j.unit_no && `Unit ${j.unit_no}`, j.community, j.emirate].filter(Boolean).join(', ');
 
 /** "One thousand five hundred dirhams and 50 fils only" */
@@ -36,7 +36,7 @@ export function amountInWords(n) {
   };
   const v = round2(Math.abs(n));
   const d = Math.floor(v), f = Math.round((v - d) * 100);
-  const s = `${words(d)} dirham${d === 1 ? '' : 's'}${f ? ` and ${f} fils` : ''} only`;
+  const s = `${words(d)} dirham${d === 1 ? '' : 's'}${f ? ` and ${words(f)} fils` : ''} only`;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
@@ -186,7 +186,7 @@ export function createDocs(ctx) {
     if (tc) d.para(`Agreement wording version ${tc.version}.`, { size: 8, fill: C.muted });
     heading(d, 'Electronic signature');
     if (ag.signed_at) {
-      kv(d, [['Signed by', ag.signed_name], ['Date and time', fmtStamp(ag.signed_at) + ' (Dubai)'], ['IP address', ag.signed_ip || '—'], ['Method', 'Typed name and tick box on the secure quotation link']], { cols: 1 });
+      kv(d, [['Signed by', ag.signed_name], ['Date and time', fmtStamp(ag.signed_at) + ' (Dubai)'], ['IP address', ag.signed_ip || '—'], ['Method', ag.signature_file_id ? 'Drawn signature, typed name and tick box on the secure quotation link' : 'Typed name and tick box on the secure quotation link']], { cols: 1 });
       if (ag.signature_file_id) {
         const f = db.prepare('SELECT local_path, storage FROM files WHERE id=?').get(ag.signature_file_id);
         const img = f && sigCache.get(ag.signature_file_id);
@@ -213,11 +213,11 @@ export function createDocs(ctx) {
     const d = businessDoc('Payment receipt', [['Receipt', p.receipt_no || `RC-${p.id}`], ['Date', dmy(p.paid_on)]]);
     heading(d, 'Received with thanks');
     const against = inv ? `Invoice ${inv.number}` : q ? `Quotation ${ctx.jobs.quoteNo(q)}${q.job_id ? ` (job ${ctx.jobs.getJob(q.job_id).number})` : ''}` : '';
-    kv(d, [['Received from', c.name], ['Amount (AED)', money(p.amount)], ['In words', amountInWords(p.amount)], ['Method', { card: 'Card (online)', bank_transfer: 'Bank transfer', cheque: 'Cheque', cash: 'Cash' }[p.method]], ['Reference', p.provider_ref || ''], ['Against', against]], { cols: 1 });
+    kv(d, [['Received from', c.name], ['Amount (AED)', money(p.amount)], ['In words', amountInWords(p.amount)], ['Method', { card: 'Card (online)', bank_transfer: 'Bank transfer', cheque: 'Cheque', cash: 'Cash' }[p.method]], ['Reference', String(p.provider_ref || '').replace(/^ngenius:/i, '')], ['Against', against]], { cols: 1 });
     if (p.provider === 'mock') d.para('DEMO PAYMENT: recorded from the demo checkout. No real money was taken.', { size: 9, bold: true, fill: C.red });
     if (inv) { const bal = ctx.finance.balanceOf(inv); d.para(bal > 0 ? `Balance still due on ${inv.number}: AED ${money(bal)}.` : `Invoice ${inv.number} is now paid in full.`, { size: 9.5 }); }
     d.space(10);
-    d.para(`This receipt was produced by ${s.company_name}'s system and is valid without a signature.`, { size: 8, fill: C.muted });
+    d.para(`This receipt was issued electronically by ${s.company_name} and is valid without a signature.`, { size: 8, fill: C.muted });
     return d.finish();
   }
 
@@ -309,7 +309,7 @@ export function createDocs(ctx) {
     const base = ctx.config.baseUrl;
     const online = `${base}/report.html?t=${r.verify_token}`;
     const verifyUrl = `${base}/verify.html?t=${r.verify_token}`;
-    const foot = `${s.company_short || 'A R A L'} | ${[j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')}`;
+    const foot = `${s.company_short || 'ARAL'} | ${[j.building, j.unit_no && `Unit ${j.unit_no}`, j.community].filter(Boolean).join(', ')}`;
     const rec = { sections: {}, obs: {}, parts: {}, atts: {} };
     const d = new FlowDoc({
       title: `${r.title} ${r.number || ''}`.trim(), author: s.company_name, margin: { top: 78, bottom: 56, left: 46, right: 46 },
