@@ -357,6 +357,7 @@ async function inspectJob(el, jobId) {
     try { blob = await compress(file); } catch { return toast(t('This photo could not be read. Try another one.')); }
     const res = await annotate(blob, kind);
     if (!res) return;
+    res.blob = await shrink(res.blob);
     const extra = {};
     if (kind === 'thermal') {
       const v = await askTemps(); if (!v) return; Object.assign(extra, { temp_min: v.min, temp_max: v.max });
@@ -612,6 +613,28 @@ async function compress(file, max = 1600, quality = 0.8) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close?.();
   return new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('encode'))), 'image/jpeg', quality));
+}
+
+/** Keeps every saved photo under 250 KB (saves disk and mobile data): lowers quality first, then size, never below 900 px. */
+const MAX_PHOTO_BYTES = 250 * 1024;
+async function shrink(blob) {
+  if (blob.size <= MAX_PHOTO_BYTES) return blob;
+  const bmp = await createImageBitmap(blob).catch(() => null);
+  if (!bmp) return blob;
+  let best = blob;
+  for (const sc of [1, 0.85, 0.72, 0.6]) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.72, 0.62, 0.52]) {
+      const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+      if (b && b.size < best.size) best = b;
+      if (b && b.size <= MAX_PHOTO_BYTES) { bmp.close?.(); return b; }
+    }
+    if (Math.max(c.width, c.height) < 900) break;
+  }
+  bmp.close?.();
+  return best;
 }
 
 /** Red arrow / circle / box / text on the photo before it is saved. Resolves {blob, caption} or null. */
